@@ -61,7 +61,7 @@ const TABS = [
 
 const CARD_PATTERN = {
   backgroundImage:
-    "repeating-linear-gradient(135deg, rgba(255,255,255,0.045) 0 1px, transparent 1px 12px)",
+    "repeating-linear-gradient(135deg, rgba(255,255,255,0.045) 0 1px, transparent 1px 12px), linear-gradient(135deg, #3D0A52 0%, #6E1179 55%, #B8127F 100%)",
 };
 
 /* ---------- page ---------- */
@@ -175,7 +175,7 @@ export default function HomePage() {
     : "Guest";
 
   return (
-    <main className="min-h-screen bg-[#F3F5FA] pb-24 text-[#0B1437] md:pb-0">
+    <main className="min-h-screen bg-[#F7F2FA] pb-24 text-[#35084A] md:pb-0">
       <Navbar />
 
       <div className="mx-auto max-w-5xl px-4 pt-3 md:px-6 md:pt-7">
@@ -184,9 +184,9 @@ export default function HomePage() {
           <aside className="space-y-2.5 lg:sticky lg:top-[88px] lg:self-start">
             <section
               style={CARD_PATTERN}
-              className="relative overflow-hidden rounded-[22px] bg-[#0B1437] p-4 text-white shadow-[0_18px_40px_-20px_rgba(11,20,55,0.75)]"
+              className="relative overflow-hidden rounded-[22px] bg-[#55105F] p-4 text-white shadow-[0_18px_40px_-20px_rgba(85,16,95,0.75)]"
             >
-              <div className="pointer-events-none absolute -right-10 -top-14 h-36 w-36 rounded-full bg-[#C6F432]/25 blur-3xl" />
+              <div className="pointer-events-none absolute -right-10 -top-14 h-36 w-36 rounded-full bg-[#FFB35C]/25 blur-3xl" />
 
               <div className="relative flex items-center justify-between">
                 <p className="text-[11px] font-semibold text-slate-300">
@@ -199,7 +199,7 @@ export default function HomePage() {
                       walletError
                         ? "bg-red-400"
                         : user
-                        ? "bg-[#C6F432]"
+                        ? "bg-[#FFB35C]"
                         : "bg-slate-400"
                     }`}
                   />
@@ -221,7 +221,7 @@ export default function HomePage() {
                     type="button"
                     onClick={() => setHideBalance((v) => !v)}
                     aria-label={hideBalance ? "Show balance" : "Hide balance"}
-                    className="rounded-full bg-white/10 p-1.5 text-slate-200 transition hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#C6F432]"
+                    className="rounded-full bg-white/10 p-1.5 text-slate-200 transition hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#FFB35C]"
                   >
                     {hideBalance ? <Eye size={13} /> : <EyeOff size={13} />}
                   </button>
@@ -248,7 +248,7 @@ export default function HomePage() {
               <div className="relative mt-3.5 grid grid-cols-2 gap-2">
                 <Link
                   href={user ? "/wallet" : "/login"}
-                  className="flex items-center justify-center gap-1.5 rounded-xl bg-[#C6F432] py-2 text-[13px] font-extrabold text-[#0B1437] transition active:scale-[0.97]"
+                  className="flex items-center justify-center gap-1.5 rounded-xl bg-[#FFB35C] py-2 text-[13px] font-extrabold text-[#35084A] transition active:scale-[0.97]"
                 >
                   <Plus size={14} strokeWidth={3} />
                   Add money
@@ -265,10 +265,10 @@ export default function HomePage() {
 
             <Link
               href={user ? "/transactions" : "/login"}
-              className="flex items-center justify-between rounded-2xl bg-white px-3.5 py-2.5 ring-1 ring-[#E3E7F1] transition active:scale-[0.98]"
+              className="flex items-center justify-between rounded-2xl bg-white px-3.5 py-2.5 ring-1 ring-[#EBDDF1] transition active:scale-[0.98]"
             >
               <span className="flex items-center gap-2.5">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EEF1FB] text-[#3A4BD1]">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#FBE8F4] text-[#B8127F]">
                   <History size={16} />
                 </span>
                 <span className="leading-tight">
@@ -297,7 +297,7 @@ export default function HomePage() {
                   <Link
                     key={title}
                     href={href}
-                    className="flex flex-col items-center gap-1.5 rounded-2xl bg-white px-1 py-2.5 text-center ring-1 ring-[#E3E7F1] transition hover:shadow-md active:scale-95 md:items-start md:gap-2 md:p-3.5 md:text-left"
+                    className="flex flex-col items-center gap-1.5 rounded-2xl bg-white px-1 py-2.5 text-center ring-1 ring-[#EBDDF1] transition hover:shadow-md active:scale-95 md:items-start md:gap-2 md:p-3.5 md:text-left"
                   >
                     <span
                       className={`flex h-9 w-9 items-center justify-center rounded-xl md:h-10 md:w-10 ${tint}`}
@@ -323,9 +323,9 @@ export default function HomePage() {
               {HIGHLIGHTS.map(({ icon: Icon, title, text }) => (
                 <div
                   key={title}
-                  className="flex flex-col items-center gap-1.5 rounded-2xl bg-white px-2 py-3 text-center ring-1 ring-[#E3E7F1] md:flex-row md:gap-2.5 md:px-3 md:text-left"
+                  className="flex flex-col items-center gap-1.5 rounded-2xl bg-white px-2 py-3 text-center ring-1 ring-[#EBDDF1] md:flex-row md:gap-2.5 md:px-3 md:text-left"
                 >
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0B1437] text-[#C6F432]">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#55105F] text-[#FFB35C]">
                     <Icon size={15} />
                   </span>
                   <span className="leading-tight">
@@ -341,7 +341,7 @@ export default function HomePage() {
             </section>
 
             {/* WALLET SYSTEM */}
-            <section className="rounded-2xl bg-white p-4 ring-1 ring-[#E3E7F1] md:p-5">
+            <section className="rounded-2xl bg-white p-4 ring-1 ring-[#EBDDF1] md:p-5">
               <h2 className="text-sm font-extrabold md:text-base">
                 One wallet for everything
               </h2>
@@ -354,7 +354,7 @@ export default function HomePage() {
                 {BENEFITS.map((text) => (
                   <li
                     key={text}
-                    className="flex items-center gap-2 rounded-xl bg-[#F3F5FA] px-2.5 py-2"
+                    className="flex items-center gap-2 rounded-xl bg-[#F7F2FA] px-2.5 py-2"
                   >
                     <CheckCircle2
                       size={14}
@@ -370,13 +370,13 @@ export default function HomePage() {
               <div className="mt-3 grid grid-cols-2 gap-2 sm:flex">
                 <Link
                   href={user ? "/dashboard" : "/register"}
-                  className="rounded-xl bg-[#0B1437] px-4 py-2 text-center text-[13px] font-bold text-white transition active:scale-[0.97]"
+                  className="rounded-xl bg-[#55105F] px-4 py-2 text-center text-[13px] font-bold text-white transition active:scale-[0.97]"
                 >
                   {user ? "Open dashboard" : "Create account"}
                 </Link>
                 <Link
                   href={user ? "/wallet" : "/login"}
-                  className="rounded-xl border border-[#D5DAE8] px-4 py-2 text-center text-[13px] font-bold transition hover:bg-[#F3F5FA] active:scale-[0.97]"
+                  className="rounded-xl border border-[#DEC9E7] px-4 py-2 text-center text-[13px] font-bold transition hover:bg-[#F7F2FA] active:scale-[0.97]"
                 >
                   {user ? "Add money" : "Login"}
                 </Link>
@@ -387,7 +387,7 @@ export default function HomePage() {
       </div>
 
       {/* FOOTER (desktop) */}
-      <footer className="mt-10 hidden border-t border-[#E3E7F1] bg-white py-5 md:block">
+      <footer className="mt-10 hidden border-t border-[#EBDDF1] bg-white py-5 md:block">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-6 px-6">
           <div className="flex items-center gap-3">
             <Image
@@ -403,11 +403,11 @@ export default function HomePage() {
           </div>
 
           <nav className="flex items-center gap-5 text-xs font-semibold text-slate-600">
-            <Link href="/" className="hover:text-[#3A4BD1]">Home</Link>
-            <Link href="/recharge" className="hover:text-[#3A4BD1]">Recharge</Link>
-            <Link href="/bbps" className="hover:text-[#3A4BD1]">BBPS</Link>
-            <Link href="/wallet" className="hover:text-[#3A4BD1]">Wallet</Link>
-            <Link href="/contact" className="hover:text-[#3A4BD1]">Contact</Link>
+            <Link href="/" className="hover:text-[#B8127F]">Home</Link>
+            <Link href="/recharge" className="hover:text-[#B8127F]">Recharge</Link>
+            <Link href="/bbps" className="hover:text-[#B8127F]">BBPS</Link>
+            <Link href="/wallet" className="hover:text-[#B8127F]">Wallet</Link>
+            <Link href="/contact" className="hover:text-[#B8127F]">Contact</Link>
           </nav>
         </div>
 
@@ -421,7 +421,7 @@ export default function HomePage() {
         aria-label="Quick navigation"
         className="fixed inset-x-4 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 md:hidden"
       >
-        <ul className="mx-auto flex max-w-xs items-center justify-between rounded-full bg-[#0B1437] p-1 shadow-[0_12px_30px_-8px_rgba(11,20,55,0.6)]">
+        <ul className="mx-auto flex max-w-xs items-center justify-between rounded-full bg-[#55105F] p-1 shadow-[0_12px_30px_-8px_rgba(85,16,95,0.6)]">
           {TABS.map(({ label, href, icon: Icon }) => {
             const active = pathname === href;
             const needsLogin = !user && href !== "/" && href !== "/recharge";
@@ -434,7 +434,7 @@ export default function HomePage() {
                   aria-current={active ? "page" : undefined}
                   className={`flex h-10 items-center justify-center gap-1.5 rounded-full transition-all duration-200 active:scale-95 ${
                     active
-                      ? "bg-[#C6F432] px-3.5 text-[#0B1437]"
+                      ? "bg-[#FFB35C] px-3.5 text-[#35084A]"
                       : "w-10 text-slate-300"
                   }`}
                 >
