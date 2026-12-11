@@ -5,7 +5,8 @@ import { useEffect, useState, useCallback } from "react";
 import Sidebar from "@/Components/Sidebar";
 
 const API =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+  process.env.NEXT_PUBLIC_API_URL ||
+  "https://rechargeb.onrender.com/api";
 
 export default function WalletPage() {
   const [user, setUser] = useState(null);
@@ -13,6 +14,10 @@ export default function WalletPage() {
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  const [amount, setAmount] = useState("");
+  const [addingMoney, setAddingMoney] = useState(false);
+  const [paymentError, setPaymentError] = useState("");
 
   const getUserId = (currentUser) =>
     currentUser?._id || currentUser?.id || null;
@@ -111,6 +116,80 @@ export default function WalletPage() {
     }
   }, [fetchWalletData]);
 
+  // PHONEPE ADD MONEY
+  const handleAddMoney = async (e) => {
+    e.preventDefault();
+
+    try {
+      setPaymentError("");
+
+      const numericAmount = Number(amount);
+
+      if (
+        !Number.isFinite(numericAmount) ||
+        numericAmount < 1 ||
+        numericAmount > 100000 ||
+        !/^\d+(\.\d{1,2})?$/.test(amount.trim())
+      ) {
+        setPaymentError(
+          "Amount ₹1 se ₹1,00,000 ke beech hona chahiye."
+        );
+        return;
+      }
+
+      const token = getToken();
+
+      if (!token) {
+        window.location.href = "/login";
+        return;
+      }
+
+      setAddingMoney(true);
+
+      const response = await fetch(
+        `${API}/payment/wallet/create-order`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            amount: numericAmount,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (response.status === 401) {
+        localStorage.removeItem("user");
+        localStorage.removeItem("token");
+        window.location.href = "/login";
+        return;
+      }
+
+      if (!response.ok || !data.success) {
+        throw new Error(
+          data.message || "Payment initiate nahi ho paya."
+        );
+      }
+
+      if (!data.redirectUrl) {
+        throw new Error("PhonePe checkout URL nahi mila.");
+      }
+
+      // Open PhonePe checkout
+      window.location.href = data.redirectUrl;
+    } catch (err) {
+      console.error("PhonePe payment error:", err);
+      setPaymentError(
+        err.message || "Payment start nahi ho paya."
+      );
+      setAddingMoney(false);
+    }
+  };
+
   const totalCredit = history
     .filter((item) =>
       ["Credit", "Refund", "Commission"].includes(item.type)
@@ -146,17 +225,52 @@ export default function WalletPage() {
             ₹{balance.toFixed(2)}
           </h1>
 
-          <button
-            type="button"
-            disabled
-            className="mt-8 w-full sm:w-auto rounded-xl bg-white/20 px-6 py-3 font-bold text-white cursor-not-allowed opacity-80"
-          >
-            Add Money — Coming Soon
-          </button>
+          {/* Add Money Form */}
+          <form onSubmit={handleAddMoney} className="mt-8">
+            <label className="block text-sm font-semibold text-blue-100 mb-2">
+              Enter Amount (₹)
+            </label>
 
-          <p className="mt-3 text-xs text-blue-100">
-            Online wallet recharge will be available after payment gateway integration.
-          </p>
+            <input
+              type="number"
+              min="1"
+              max="100000"
+              step="0.01"
+              value={amount}
+              onChange={(e) => {
+                setAmount(e.target.value);
+                setPaymentError("");
+              }}
+              placeholder="Enter amount"
+              required
+              disabled={addingMoney}
+              className="w-full rounded-xl bg-white px-4 py-3 text-gray-900 font-semibold outline-none focus:ring-4 focus:ring-blue-300 disabled:opacity-60"
+            />
+
+            <button
+              type="submit"
+              disabled={addingMoney || !amount}
+              className="mt-4 w-full rounded-xl bg-white px-6 py-3 font-bold text-blue-700 hover:bg-blue-50 transition disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              {addingMoney
+                ? "Connecting to PhonePe..."
+                : "Add Money via PhonePe"}
+            </button>
+
+            {paymentError && (
+              <div className="mt-4 rounded-xl bg-red-500/20 border border-red-300/30 p-3 text-sm text-white">
+                {paymentError}
+              </div>
+            )}
+
+            <p className="mt-3 text-xs text-blue-100">
+              Minimum ₹1 | Maximum ₹1,00,000
+            </p>
+
+            <p className="mt-1 text-xs text-blue-100">
+              PhonePe UAT testing mode
+            </p>
+          </form>
         </div>
 
         {/* Credit and Debit Summary */}
