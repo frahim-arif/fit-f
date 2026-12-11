@@ -25,11 +25,11 @@ export default function AdminLoginPage() {
     try {
       setLoading(true);
 
-      const API_URL =
-        process.env.NEXT_PUBLIC_API_URL ||
-        "http://localhost:5000/api";
+     const API_URL =
+  process.env.NEXT_PUBLIC_API_URL ||
+  "https://rechargeb.onrender.com/api";
 
-      const response = await fetch(`${API_URL}/admin/login`, {
+const response = await fetch(`${API_URL}/admin/login`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
