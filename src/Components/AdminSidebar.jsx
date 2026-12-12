@@ -30,48 +30,55 @@ export default function AdminSidebar() {
     router.push("/admin/login");
   };
 
-  const menuItems = [
-    {
-      name: "Dashboard",
-      path: "/admin/dashboard",
-      icon: <LayoutDashboard size={20} />,
-    },
-    {
-      name: "Users",
-      path: "/admin/users",
-      icon: <Users size={20} />,
-    },
-    {
-      name: "Recharges",
-      path: "/admin/recharges",
-      icon: <Smartphone size={20} />,
-    },
-    {
-      name: "BBPS",
-      path: "/admin/bbps",
-      icon: <FileText size={20} />,
-    },
-    {
-      name: "DMT",
-      path: "/admin/dmt",
-      icon: <Landmark size={20} />,
-    },
-    {
-      name: "Wallet",
-      path: "/admin/wallet",
-      icon: <Wallet size={20} />,
-    },
-    {
-      name: "Transactions",
-      path: "/admin/transactions",
-      icon: <Receipt size={20} />,
-    },
-    {
-      name: "Reports",
-      path: "/admin/reports",
-      icon: <BarChart3 size={20} />,
-    },
-  ];
+  
+const menuItems = [
+  {
+    name: "Dashboard",
+    path: "/admin/dashboard",
+    icon: <LayoutDashboard size={20} />,
+  },
+  {
+    name: "Users",
+    path: "/admin/users",
+    icon: <Users size={20} />,
+  },
+  {
+    name: "Recharges",
+    path: "/admin/recharges",
+    icon: <Smartphone size={20} />,
+  },
+  {
+    name: "Commission",
+    path: "/admin/commission",
+    icon: <BadgeDollarSign size={20} />,
+  },
+  {
+    name: "BBPS",
+    path: "/admin/bbps",
+    icon: <FileText size={20} />,
+  },
+  {
+    name: "DMT",
+    path: "/admin/dmt",
+    icon: <Landmark size={20} />,
+  },
+  {
+    name: "Wallet",
+    path: "/admin/wallet",
+    icon: <Wallet size={20} />,
+  },
+  {
+    name: "Transactions",
+    path: "/admin/transactions",
+    icon: <Receipt size={20} />,
+  },
+  {
+    name: "Reports",
+    path: "/admin/reports",
+    icon: <BarChart3 size={20} />,
+  },
+];
+
 
   return (
     <>
