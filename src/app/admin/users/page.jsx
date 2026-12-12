@@ -3,29 +3,32 @@
 
 import { useEffect, useMemo, useState, useCallback } from "react";
 import axios from "axios";
-import { useRouter } from "next/navigation";
+
+import AdminSidebar from "../../../Components/AdminSidebar";
 
 import {
-  LayoutDashboard, Users, Smartphone, Send, Receipt, Wallet,
-  ArrowLeftRight, Bell, Settings, Menu, X, RefreshCw, Search,
-  Trash2, User, Mail, Phone, ShieldCheck, LogOut, ChevronRight,
-  Eye, Ban, CheckCircle, Plus, Minus, History, XCircle
+  Users,
+  Smartphone,
+  Wallet,
+  RefreshCw,
+  Search,
+  Trash2,
+  User,
+  Mail,
+  Phone,
+  ShieldCheck,
+  Eye,
+  Ban,
+  CheckCircle,
+  Plus,
+  Minus,
+  History,
+  X,
 } from "lucide-react";
 
 const API =
-  process.env.NEXT_PUBLIC_API_URL || "https://rechargeb.onrender.com/api";
-
-const navigation = [
-  { name: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
-  { name: "Users", href: "/admin/users", icon: Users },
-  { name: "Recharges", href: "/admin/recharges", icon: Smartphone },
-  { name: "DMT Services", href: "/admin/dmt", icon: Send },
-  { name: "BBPS Services", href: "/admin/bbps", icon: Receipt },
-  { name: "Wallet", href: "/admin/wallet", icon: Wallet },
-  { name: "Transactions", href: "/admin/transactions", icon: ArrowLeftRight },
-  { name: "Notifications", href: "/admin/notifications", icon: Bell },
-  { name: "Settings", href: "/admin/settings", icon: Settings },
-];
+  process.env.NEXT_PUBLIC_API_URL ||
+  "https://rechargeb.onrender.com/api";
 
 function getAdminToken() {
   if (typeof window === "undefined") return "";
@@ -33,15 +36,29 @@ function getAdminToken() {
   const directToken = localStorage.getItem("adminToken");
   if (directToken) return directToken;
 
-  const token = localStorage.getItem("token");
-  if (token) return token;
-
   try {
     const admin = JSON.parse(localStorage.getItem("admin") || "{}");
-    return admin.token || "";
+
+    if (admin.token) return admin.token;
+
+    const adminData = JSON.parse(
+      localStorage.getItem("adminData") || "{}"
+    );
+
+    return adminData.token || localStorage.getItem("token") || "";
   } catch {
-    return "";
+    return localStorage.getItem("token") || "";
   }
+}
+
+function getAuthConfig() {
+  const token = getAdminToken();
+
+  return {
+    headers: token
+      ? { Authorization: `Bearer ${token}` }
+      : {},
+  };
 }
 
 function formatMoney(amount) {
@@ -54,18 +71,19 @@ function formatMoney(amount) {
 
 function formatDate(date) {
   if (!date) return "-";
-  return new Date(date).toLocaleString("en-IN");
+
+  const parsedDate = new Date(date);
+
+  if (Number.isNaN(parsedDate.getTime())) return "-";
+
+  return parsedDate.toLocaleString("en-IN");
 }
 
 export default function AdminUsersPage() {
-  const router = useRouter();
-
   const [users, setUsers] = useState([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [mobileMenu, setMobileMenu] = useState(false);
-  const [adminName, setAdminName] = useState("Administrator");
 
   const [selectedUser, setSelectedUser] = useState(null);
   const [detailsLoading, setDetailsLoading] = useState(false);
@@ -79,48 +97,44 @@ export default function AdminUsersPage() {
   const [actionLoading, setActionLoading] = useState("");
   const [deleting, setDeleting] = useState("");
 
-  const token = () => getAdminToken();
-
-  const authConfig = () => ({
-    headers: { Authorization: `Bearer ${token()}` },
-  });
-
-  useEffect(() => {
-    try {
-      const admin = JSON.parse(localStorage.getItem("admin") || "{}");
-      if (admin.name) setAdminName(admin.name);
-    } catch {}
-  }, []);
-
   const fetchUsers = useCallback(async () => {
     try {
       setLoading(true);
       setError("");
 
-      const currentToken = getAdminToken();
+      const token = getAdminToken();
 
-      if (!currentToken) {
+      if (!token) {
         setUsers([]);
         setError("Admin session not found. Please login again.");
         return;
       }
 
-      const response = await axios.get(`${API}/admin/users`, {
-        headers: { Authorization: `Bearer ${currentToken}` },
-      });
+      const response = await axios.get(
+        `${API}/admin/users`,
+        getAuthConfig()
+      );
 
       if (response.data?.success) {
-        setUsers(Array.isArray(response.data.users) ? response.data.users : []);
+        setUsers(
+          Array.isArray(response.data.users)
+            ? response.data.users
+            : []
+        );
       } else {
         setUsers([]);
-        setError("Unable to retrieve users.");
+        setError(
+          response.data?.message || "Unable to retrieve users."
+        );
       }
     } catch (err) {
       console.error("Fetch users error:", err);
+
       setUsers([]);
+
       setError(
         err.response?.data?.message ||
-        "Unable to load users. Please check backend connection."
+          "Unable to load users. Please check backend connection."
       );
     } finally {
       setLoading(false);
@@ -131,38 +145,36 @@ export default function AdminUsersPage() {
     fetchUsers();
   }, [fetchUsers]);
 
-  const normalUsers = useMemo(() => users, [users]);
-
   const filteredUsers = useMemo(() => {
     const value = search.toLowerCase().trim();
 
-    if (!value) return normalUsers;
+    if (!value) return users;
 
-    return normalUsers.filter((user) =>
+    return users.filter((user) =>
       [user.name, user.email, user.mobile].some((item) =>
         String(item || "").toLowerCase().includes(value)
       )
     );
-  }, [normalUsers, search]);
+  }, [users, search]);
 
   const totalWallet = useMemo(
     () =>
-      normalUsers.reduce(
+      users.reduce(
         (total, user) => total + Number(user.wallet || 0),
         0
       ),
-    [normalUsers]
+    [users]
   );
 
-  const activeUsers = normalUsers.filter(
+  const activeUsers = users.filter(
     (user) => user.status === "Active"
   ).length;
 
-  const blockedUsers = normalUsers.filter(
+  const blockedUsers = users.filter(
     (user) => user.status === "Blocked"
   ).length;
 
-  // Open customer details and wallet ledger
+  // Customer details and wallet ledger
   const openDetails = async (user) => {
     setSelectedUser(user);
     setDetailsLoading(true);
@@ -171,8 +183,14 @@ export default function AdminUsersPage() {
 
     try {
       const [detailsResponse, historyResponse] = await Promise.all([
-        axios.get(`${API}/admin/users/${user._id}`, authConfig()),
-        axios.get(`${API}/wallet/admin/all`, authConfig()),
+        axios.get(
+          `${API}/admin/users/${user._id}`,
+          getAuthConfig()
+        ),
+        axios.get(
+          `${API}/wallet/admin/all`,
+          getAuthConfig()
+        ),
       ]);
 
       if (detailsResponse.data?.success) {
@@ -181,33 +199,43 @@ export default function AdminUsersPage() {
       }
 
       if (historyResponse.data?.success) {
-        const allTransactions = historyResponse.data.transactions || [];
+        const allTransactions =
+          historyResponse.data.transactions || [];
+
         setWalletHistory(
-          allTransactions.filter(
-            (item) =>
-              String(item.userId?._id || item.userId) === String(user._id)
-          )
+          allTransactions.filter((item) => {
+            const transactionUserId =
+              item.userId?._id || item.userId;
+
+            return (
+              String(transactionUserId) === String(user._id)
+            );
+          })
         );
       }
     } catch (err) {
       console.error("User details error:", err);
+
       alert(
         err.response?.data?.message ||
-        "Unable to load customer details."
+          "Unable to load customer details."
       );
     } finally {
       setDetailsLoading(false);
     }
   };
 
-  // Block or unblock user
+  // Block / Unblock
   const changeUserStatus = async (user) => {
     if (user.role === "admin") return;
 
-    const nextStatus = user.status === "Blocked" ? "Active" : "Blocked";
+    const nextStatus =
+      user.status === "Blocked" ? "Active" : "Blocked";
 
     const confirmed = window.confirm(
-      `Are you sure you want to ${nextStatus === "Blocked" ? "block" : "unblock"} ${user.name || "this user"}?`
+      `Are you sure you want to ${
+        nextStatus === "Blocked" ? "block" : "unblock"
+      } ${user.name || "this user"}?`
     );
 
     if (!confirmed) return;
@@ -218,7 +246,7 @@ export default function AdminUsersPage() {
       const response = await axios.patch(
         `${API}/admin/users/${user._id}/status`,
         { status: nextStatus },
-        authConfig()
+        getAuthConfig()
       );
 
       if (response.data?.success) {
@@ -237,17 +265,23 @@ export default function AdminUsersPage() {
           }));
         }
 
-        alert(response.data.message);
+        alert(
+          response.data.message || "User status updated."
+        );
       }
     } catch (err) {
       console.error("Status update error:", err);
-      alert(err.response?.data?.message || "Unable to update user status.");
+
+      alert(
+        err.response?.data?.message ||
+          "Unable to update user status."
+      );
     } finally {
       setActionLoading("");
     }
   };
 
-  // Open wallet add/deduct modal
+  // Open wallet modal
   const openWalletModal = (user, type) => {
     if (user.role === "admin") {
       alert("Admin account wallet cannot be changed here.");
@@ -258,9 +292,11 @@ export default function AdminUsersPage() {
     setWalletModal({ user, type });
   };
 
-  // Submit wallet add/deduct
+  // Add / Deduct wallet
   const submitWalletAction = async (e) => {
     e.preventDefault();
+
+    if (!walletModal) return;
 
     const amount = Number(walletAmount);
 
@@ -274,16 +310,22 @@ export default function AdminUsersPage() {
       return;
     }
 
-    const type = walletModal.type;
-    const user = walletModal.user;
+    const { type, user } = walletModal;
 
-    if (type === "deduct" && amount > Number(user.wallet || 0)) {
+    if (
+      type === "deduct" &&
+      amount > Number(user.wallet || 0)
+    ) {
       alert("Insufficient wallet balance.");
       return;
     }
 
     const confirmed = window.confirm(
-      `${type === "add" ? "Add" : "Deduct"} ${formatMoney(amount)} ${type === "add" ? "to" : "from"} ${user.name}'s wallet?`
+      `${type === "add" ? "Add" : "Deduct"} ${formatMoney(
+        amount
+      )} ${
+        type === "add" ? "to" : "from"
+      } ${user.name || "user"}'s wallet?`
     );
 
     if (!confirmed) return;
@@ -302,37 +344,59 @@ export default function AdminUsersPage() {
           userId: user._id,
           amount,
         },
-        authConfig()
+        getAuthConfig()
       );
 
       if (response.data?.success) {
+        const updatedWallet = Number(
+          response.data.wallet ?? (
+            type === "add"
+              ? Number(user.wallet || 0) + amount
+              : Number(user.wallet || 0) - amount
+          )
+        );
+
         setUsers((previous) =>
           previous.map((item) =>
             item._id === user._id
-              ? { ...item, wallet: response.data.wallet }
+              ? { ...item, wallet: updatedWallet }
               : item
           )
         );
 
         setSelectedUser((previous) =>
           previous?._id === user._id
-            ? { ...previous, wallet: response.data.wallet }
+            ? { ...previous, wallet: updatedWallet }
             : previous
         );
 
         setWalletModal(null);
         setWalletAmount("");
 
-        alert(response.data.message);
+        alert(
+          response.data.message || "Wallet updated successfully."
+        );
+
         await fetchUsers();
 
         if (selectedUser?._id === user._id) {
-          await openDetails({ ...user, wallet: response.data.wallet });
+          await openDetails({
+            ...user,
+            wallet: updatedWallet,
+          });
         }
+      } else {
+        alert(
+          response.data?.message || "Wallet update failed."
+        );
       }
     } catch (err) {
       console.error("Wallet action error:", err);
-      alert(err.response?.data?.message || "Wallet update failed.");
+
+      alert(
+        err.response?.data?.message ||
+          "Wallet update failed."
+      );
     } finally {
       setWalletLoading(false);
     }
@@ -347,7 +411,9 @@ export default function AdminUsersPage() {
 
     if (
       !window.confirm(
-        `Are you sure you want to permanently delete ${user.name || "this user"}?`
+        `Are you sure you want to permanently delete ${
+          user.name || "this user"
+        }?`
       )
     ) {
       return;
@@ -358,194 +424,153 @@ export default function AdminUsersPage() {
 
       const response = await axios.delete(
         `${API}/admin/user/${user._id}`,
-        authConfig()
+        getAuthConfig()
       );
 
       if (response.data?.success) {
         setUsers((previous) =>
           previous.filter((item) => item._id !== user._id)
         );
-        alert("User deleted successfully.");
+
+        if (selectedUser?._id === user._id) {
+          setSelectedUser(null);
+        }
+
+        alert(
+          response.data.message || "User deleted successfully."
+        );
+      } else {
+        alert(
+          response.data?.message || "Unable to delete user."
+        );
       }
     } catch (err) {
       console.error("Delete user error:", err);
-      alert(err.response?.data?.message || "Unable to delete user.");
+
+      alert(
+        err.response?.data?.message ||
+          "Unable to delete user."
+      );
     } finally {
       setDeleting("");
     }
   };
 
-  const logout = () => {
-    localStorage.removeItem("admin");
-    localStorage.removeItem("adminToken");
-    localStorage.removeItem("adminData");
-    localStorage.removeItem("token");
-    router.replace("/admin/login");
-  };
-
-  const SidebarContent = () => (
-    <div className="flex h-full flex-col bg-[#17243a] text-white">
-      <div className="border-b border-white/10 px-6 py-6">
-        <h1 className="text-2xl font-extrabold tracking-tight">
-          Recharge<span className="text-blue-400">FX</span>
-        </h1>
-        <p className="mt-1 text-[10px] font-semibold tracking-[3px] text-slate-400">
-          ADMIN CONTROL CENTER
-        </p>
-      </div>
-
-      <div className="px-4 pt-7">
-        <p className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[2px] text-slate-500">
-          Main Menu
-        </p>
-
-        <nav className="space-y-1">
-          {navigation.map((item) => {
-            const Icon = item.icon;
-            const active = item.name === "Users";
-
-            return (
-              <button
-                key={item.name}
-                onClick={() => {
-                  setMobileMenu(false);
-                  router.push(item.href);
-                }}
-                className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-medium transition ${
-                  active
-                    ? "bg-blue-600 text-white shadow-lg shadow-blue-900/30"
-                    : "text-slate-300 hover:bg-white/10 hover:text-white"
-                }`}
-              >
-                <Icon size={18} />
-                <span>{item.name}</span>
-                {active && <ChevronRight size={16} className="ml-auto" />}
-              </button>
-            );
-          })}
-        </nav>
-      </div>
-
-      <div className="mt-auto border-t border-white/10 p-4">
-        <div className="mb-4 flex items-center gap-3 px-2">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-500 font-bold">
-            {adminName.charAt(0).toUpperCase()}
-          </div>
-          <div className="min-w-0">
-            <p className="truncate text-sm font-semibold">{adminName}</p>
-            <p className="text-xs text-slate-400">Administrator</p>
-          </div>
-          <ShieldCheck size={17} className="ml-auto text-blue-400" />
-        </div>
-
-        <button
-          onClick={logout}
-          className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm text-red-300 transition hover:bg-red-500/10 hover:text-red-200"
-        >
-          <LogOut size={18} />
-          Logout
-        </button>
-      </div>
-    </div>
-  );
-
   return (
-    <div className="min-h-screen bg-[#f5f7fb]">
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[270px] lg:block">
-        <SidebarContent />
-      </aside>
+    <div className="min-h-screen bg-[#f5f7fb] lg:flex">
+      <AdminSidebar />
 
-      {mobileMenu && (
-        <div className="fixed inset-0 z-50 lg:hidden">
-          <button
-            aria-label="Close menu"
-            onClick={() => setMobileMenu(false)}
-            className="absolute inset-0 bg-black/50"
-          />
-          <div className="absolute inset-y-0 left-0 w-[270px]">
-            <div className="absolute right-3 top-4 z-10">
-              <button
-                onClick={() => setMobileMenu(false)}
-                className="rounded-lg bg-white/10 p-2 text-white"
-              >
-                <X size={20} />
-              </button>
-            </div>
-            <SidebarContent />
-          </div>
-        </div>
-      )}
-
-      <div className="min-h-screen lg:ml-[270px]">
+      <div className="min-w-0 flex-1">
+        {/* HEADER */}
         <header className="sticky top-0 z-30 flex h-[76px] items-center justify-between border-b border-slate-100 bg-white px-4 shadow-sm sm:px-6 lg:px-9">
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => setMobileMenu(true)}
-              className="rounded-xl border border-slate-200 p-2 text-slate-600 lg:hidden"
-            >
-              <Menu size={21} />
-            </button>
-
-            <div>
-              <h2 className="text-lg font-bold text-slate-800 sm:text-xl">
-                Users Management
-              </h2>
-              <p className="hidden text-xs text-slate-500 sm:block">
-                Manage your registered customers
-              </p>
-            </div>
+          <div>
+            <h2 className="text-lg font-bold text-slate-800 sm:text-xl">
+              Users Management
+            </h2>
+            <p className="hidden text-xs text-slate-500 sm:block">
+              Manage your registered customers
+            </p>
           </div>
 
-          <div className="flex items-center gap-3">
-            <button
-              onClick={fetchUsers}
-              disabled={loading}
-              title="Refresh Users"
-              className="rounded-xl border border-slate-200 p-2.5 text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
-            >
-              <RefreshCw size={18} className={loading ? "animate-spin" : ""} />
-            </button>
-
-            <div className="hidden items-center gap-3 border-l border-slate-200 pl-4 sm:flex">
-              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-100 font-bold text-blue-700">
-                {adminName.charAt(0).toUpperCase()}
-              </div>
-              <div>
-                <p className="text-sm font-semibold text-slate-800">{adminName}</p>
-                <p className="text-xs text-slate-500">Administrator</p>
-              </div>
-            </div>
-          </div>
+          <button
+            onClick={fetchUsers}
+            disabled={loading}
+            title="Refresh Users"
+            className="rounded-xl border border-slate-200 p-2.5 text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
+          >
+            <RefreshCw
+              size={18}
+              className={loading ? "animate-spin" : ""}
+            />
+          </button>
         </header>
 
         <main className="mx-auto max-w-[1600px] p-4 sm:p-6 lg:p-9">
+          {/* PAGE TITLE */}
           <div className="mb-7">
-            <p className="text-sm font-medium text-blue-600">Admin / Users</p>
+            <p className="text-sm font-medium text-blue-600">
+              Admin / Users
+            </p>
+
             <h1 className="mt-2 text-2xl font-bold text-slate-800 sm:text-3xl">
               Customer Management
             </h1>
+
             <p className="mt-1 text-sm text-slate-500">
               View and manage all registered customers from one place.
             </p>
           </div>
 
-          {/* Statistics */}
+          {/* ERROR */}
+          {error && (
+            <div className="mb-6 flex flex-col gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between">
+              <p>{error}</p>
+
+              <button
+                onClick={fetchUsers}
+                className="font-semibold underline"
+              >
+                Try Again
+              </button>
+            </div>
+          )}
+
+          {/* STATISTICS */}
           <div className="mb-7 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
             {[
-              { title: "Total Users", value: normalUsers.length, icon: Users, color: "blue" },
-              { title: "Active Users", value: activeUsers, icon: ShieldCheck, color: "green" },
-              { title: "Blocked Users", value: blockedUsers, icon: Ban, color: "red" },
-              { title: "Total Wallet Balance", value: formatMoney(totalWallet), icon: Wallet, color: "emerald" },
+              {
+                title: "Total Users",
+                value: users.length,
+                icon: Users,
+                color: "blue",
+              },
+              {
+                title: "Active Users",
+                value: activeUsers,
+                icon: ShieldCheck,
+                color: "green",
+              },
+              {
+                title: "Blocked Users",
+                value: blockedUsers,
+                icon: Ban,
+                color: "red",
+              },
+              {
+                title: "Total Wallet Balance",
+                value: formatMoney(totalWallet),
+                icon: Wallet,
+                color: "emerald",
+              },
             ].map((item) => {
               const Icon = item.icon;
+
+              const colorClasses = {
+                blue: "bg-blue-50 text-blue-600",
+                green: "bg-green-50 text-green-600",
+                red: "bg-red-50 text-red-600",
+                emerald: "bg-emerald-50 text-emerald-600",
+              };
+
               return (
-                <div key={item.title} className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
+                <div
+                  key={item.title}
+                  className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm"
+                >
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-sm font-medium text-slate-500">{item.title}</p>
-                      <h2 className="mt-3 text-2xl font-bold text-slate-800">{item.value}</h2>
+                      <p className="text-sm font-medium text-slate-500">
+                        {item.title}
+                      </p>
+
+                      <h2 className="mt-3 text-2xl font-bold text-slate-800">
+                        {loading ? "—" : item.value}
+                      </h2>
                     </div>
-                    <div className={`rounded-2xl bg-${item.color}-50 p-4 text-${item.color}-600`}>
+
+                    <div
+                      className={`rounded-2xl p-4 ${colorClasses[item.color]}`}
+                    >
                       <Icon size={25} />
                     </div>
                   </div>
@@ -554,10 +579,14 @@ export default function AdminUsersPage() {
             })}
           </div>
 
-          {/* Search */}
+          {/* SEARCH */}
           <div className="mb-6 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
             <div className="relative">
-              <Search size={19} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+              <Search
+                size={19}
+                className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
+              />
+
               <input
                 type="text"
                 value={search}
@@ -568,38 +597,50 @@ export default function AdminUsersPage() {
             </div>
           </div>
 
-          {error && (
-            <div className="mb-6 flex flex-col gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between">
-              <p>{error}</p>
-              <button onClick={fetchUsers} className="font-semibold underline">
-                Try Again
-              </button>
-            </div>
-          )}
-
-          {/* Users Table */}
+          {/* USERS TABLE */}
           <section className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
             <div className="flex flex-col gap-2 border-b border-slate-100 px-5 py-5 sm:flex-row sm:items-center sm:justify-between lg:px-7">
               <div>
-                <h2 className="font-bold text-slate-800">All Customers</h2>
+                <h2 className="font-bold text-slate-800">
+                  All Customers
+                </h2>
+
                 <p className="mt-1 text-xs text-slate-500">
-                  Showing {filteredUsers.length} of {normalUsers.length} users
+                  Showing {filteredUsers.length} of {users.length} users
                 </p>
               </div>
-              <span className="text-xs font-medium text-slate-400">CUSTOMER DIRECTORY</span>
+
+              <span className="text-xs font-medium text-slate-400">
+                CUSTOMER DIRECTORY
+              </span>
             </div>
 
             {loading ? (
               <div className="py-16 text-center">
-                <RefreshCw size={30} className="mx-auto animate-spin text-blue-500" />
-                <p className="mt-4 text-sm text-slate-500">Loading users...</p>
+                <RefreshCw
+                  size={30}
+                  className="mx-auto animate-spin text-blue-500"
+                />
+
+                <p className="mt-4 text-sm text-slate-500">
+                  Loading users...
+                </p>
               </div>
             ) : filteredUsers.length === 0 ? (
               <div className="py-16 text-center">
-                <Users size={42} className="mx-auto text-slate-300" />
-                <h3 className="mt-4 font-semibold text-slate-700">No users found</h3>
+                <Users
+                  size={42}
+                  className="mx-auto text-slate-300"
+                />
+
+                <h3 className="mt-4 font-semibold text-slate-700">
+                  No users found
+                </h3>
+
                 <p className="mt-1 text-sm text-slate-400">
-                  {search ? "Try another search keyword." : "No customers have registered yet."}
+                  {search
+                    ? "Try another search keyword."
+                    : "No customers have registered yet."}
                 </p>
               </div>
             ) : (
@@ -607,8 +648,17 @@ export default function AdminUsersPage() {
                 <table className="w-full min-w-[1050px] text-left">
                   <thead className="bg-slate-50">
                     <tr>
-                      {["Customer", "Contact Details", "Wallet Balance", "Status", "Actions"].map((heading) => (
-                        <th key={heading} className="px-5 py-4 text-xs font-bold uppercase tracking-wide text-slate-500">
+                      {[
+                        "Customer",
+                        "Contact Details",
+                        "Wallet Balance",
+                        "Status",
+                        "Actions",
+                      ].map((heading) => (
+                        <th
+                          key={heading}
+                          className="px-5 py-4 text-xs font-bold uppercase tracking-wide text-slate-500"
+                        >
                           {heading}
                         </th>
                       ))}
@@ -620,16 +670,24 @@ export default function AdminUsersPage() {
                       const isAdmin = user.role === "admin";
 
                       return (
-                        <tr key={user._id} className="transition hover:bg-slate-50/70">
+                        <tr
+                          key={user._id}
+                          className="transition hover:bg-slate-50/70"
+                        >
                           <td className="px-5 py-4">
                             <div className="flex items-center gap-3">
                               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600">
                                 <User size={19} />
                               </div>
+
                               <div>
-                                <p className="text-sm font-semibold text-slate-800">{user.name || "Unknown"}</p>
+                                <p className="text-sm font-semibold text-slate-800">
+                                  {user.name || "Unknown"}
+                                </p>
+
                                 <p className="mt-1 text-xs text-slate-400">
-                                  ID: {user._id?.slice(-8)} {isAdmin ? "• Admin" : ""}
+                                  ID: {user._id?.slice(-8)}{" "}
+                                  {isAdmin ? "• Admin" : ""}
                                 </p>
                               </div>
                             </div>
@@ -637,11 +695,18 @@ export default function AdminUsersPage() {
 
                           <td className="px-5 py-4">
                             <div className="flex items-center gap-2 text-sm text-slate-700">
-                              <Mail size={14} className="shrink-0 text-slate-400" />
+                              <Mail
+                                size={14}
+                                className="shrink-0 text-slate-400"
+                              />
                               {user.email || "-"}
                             </div>
+
                             <div className="mt-2 flex items-center gap-2 text-xs text-slate-500">
-                              <Phone size={13} className="shrink-0 text-slate-400" />
+                              <Phone
+                                size={13}
+                                className="shrink-0 text-slate-400"
+                              />
                               {user.mobile || "No mobile"}
                             </div>
                           </td>
@@ -653,12 +718,21 @@ export default function AdminUsersPage() {
                           </td>
 
                           <td className="px-5 py-4">
-                            <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ${
-                              user.status === "Active" ? "bg-green-50 text-green-700" : "bg-red-50 text-red-600"
-                            }`}>
-                              <span className={`h-1.5 w-1.5 rounded-full ${
-                                user.status === "Active" ? "bg-green-500" : "bg-red-500"
-                              }`} />
+                            <span
+                              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ${
+                                user.status === "Active"
+                                  ? "bg-green-50 text-green-700"
+                                  : "bg-red-50 text-red-600"
+                              }`}
+                            >
+                              <span
+                                className={`h-1.5 w-1.5 rounded-full ${
+                                  user.status === "Active"
+                                    ? "bg-green-500"
+                                    : "bg-red-500"
+                                }`}
+                              />
+
                               {user.status || "Unknown"}
                             </span>
                           </td>
@@ -676,7 +750,9 @@ export default function AdminUsersPage() {
                               {!isAdmin && (
                                 <>
                                   <button
-                                    onClick={() => openWalletModal(user, "add")}
+                                    onClick={() =>
+                                      openWalletModal(user, "add")
+                                    }
                                     title="Add Wallet"
                                     className="rounded-lg bg-green-50 p-2.5 text-green-600 hover:bg-green-100"
                                   >
@@ -684,7 +760,9 @@ export default function AdminUsersPage() {
                                   </button>
 
                                   <button
-                                    onClick={() => openWalletModal(user, "deduct")}
+                                    onClick={() =>
+                                      openWalletModal(user, "deduct")
+                                    }
                                     title="Deduct Wallet"
                                     className="rounded-lg bg-orange-50 p-2.5 text-orange-600 hover:bg-orange-100"
                                   >
@@ -692,9 +770,15 @@ export default function AdminUsersPage() {
                                   </button>
 
                                   <button
-                                    onClick={() => changeUserStatus(user)}
+                                    onClick={() =>
+                                      changeUserStatus(user)
+                                    }
                                     disabled={actionLoading === user._id}
-                                    title={user.status === "Blocked" ? "Unblock User" : "Block User"}
+                                    title={
+                                      user.status === "Blocked"
+                                        ? "Unblock User"
+                                        : "Block User"
+                                    }
                                     className={`rounded-lg p-2.5 disabled:opacity-50 ${
                                       user.status === "Blocked"
                                         ? "bg-green-50 text-green-600 hover:bg-green-100"
@@ -702,7 +786,10 @@ export default function AdminUsersPage() {
                                     }`}
                                   >
                                     {actionLoading === user._id ? (
-                                      <RefreshCw size={17} className="animate-spin" />
+                                      <RefreshCw
+                                        size={17}
+                                        className="animate-spin"
+                                      />
                                     ) : user.status === "Blocked" ? (
                                       <CheckCircle size={17} />
                                     ) : (
@@ -717,7 +804,10 @@ export default function AdminUsersPage() {
                                     className="rounded-lg bg-red-50 p-2.5 text-red-500 hover:bg-red-100 disabled:opacity-50"
                                   >
                                     {deleting === user._id ? (
-                                      <RefreshCw size={17} className="animate-spin" />
+                                      <RefreshCw
+                                        size={17}
+                                        className="animate-spin"
+                                      />
                                     ) : (
                                       <Trash2 size={17} />
                                     )}
@@ -735,20 +825,31 @@ export default function AdminUsersPage() {
             )}
           </section>
 
-          <p className="mt-6 text-center text-xs text-slate-400">RechargeFX Admin Panel</p>
+          <p className="mt-6 text-center text-xs text-slate-400">
+            RechargeF Admin Panel
+          </p>
         </main>
       </div>
 
-      {/* Customer Details Modal */}
+      {/* CUSTOMER DETAILS MODAL */}
       {selectedUser && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-3 sm:p-5">
           <div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
             <div className="sticky top-0 flex items-center justify-between border-b bg-white px-5 py-4">
               <div>
-                <h2 className="text-lg font-bold text-slate-800">Customer Details</h2>
-                <p className="text-xs text-slate-500">Customer profile and wallet ledger</p>
+                <h2 className="text-lg font-bold text-slate-800">
+                  Customer Details
+                </h2>
+
+                <p className="text-xs text-slate-500">
+                  Customer profile and wallet ledger
+                </p>
               </div>
-              <button onClick={() => setSelectedUser(null)} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100">
+
+              <button
+                onClick={() => setSelectedUser(null)}
+                className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
+              >
                 <X size={21} />
               </button>
             </div>
@@ -756,8 +857,14 @@ export default function AdminUsersPage() {
             <div className="p-5">
               {detailsLoading ? (
                 <div className="py-12 text-center">
-                  <RefreshCw className="mx-auto animate-spin text-blue-500" size={28} />
-                  <p className="mt-3 text-sm text-slate-500">Loading customer details...</p>
+                  <RefreshCw
+                    className="mx-auto animate-spin text-blue-500"
+                    size={28}
+                  />
+
+                  <p className="mt-3 text-sm text-slate-500">
+                    Loading customer details...
+                  </p>
                 </div>
               ) : (
                 <>
@@ -769,29 +876,57 @@ export default function AdminUsersPage() {
                       ["Account Role", selectedUser.role],
                       ["Account Status", selectedUser.status],
                       ["Wallet Balance", formatMoney(selectedUser.wallet)],
-                      ["Total Recharges", userSummary?.totalRecharges ?? "-"],
-                      ["Wallet Transactions", userSummary?.totalWalletTransactions ?? "-"],
-                      ["Total Recharge", formatMoney(selectedUser.totalRecharge)],
+                      [
+                        "Total Recharges",
+                        userSummary?.totalRecharges ?? "-",
+                      ],
+                      [
+                        "Wallet Transactions",
+                        userSummary?.totalWalletTransactions ?? "-",
+                      ],
+                      [
+                        "Total Recharge",
+                        formatMoney(selectedUser.totalRecharge),
+                      ],
                       ["Cashback", formatMoney(selectedUser.cashback)],
                       ["Joined", formatDate(selectedUser.createdAt)],
                       ["User ID", selectedUser._id],
                     ].map(([label, value]) => (
-                      <div key={label} className="rounded-xl border border-slate-100 bg-slate-50 p-3">
-                        <p className="text-xs text-slate-500">{label}</p>
-                        <p className="mt-1 break-all text-sm font-semibold text-slate-800">{value || "-"}</p>
+                      <div
+                        key={label}
+                        className="rounded-xl border border-slate-100 bg-slate-50 p-3"
+                      >
+                        <p className="text-xs text-slate-500">
+                          {label}
+                        </p>
+
+                        <p className="mt-1 break-all text-sm font-semibold text-slate-800">
+                          {value || "-"}
+                        </p>
                       </div>
                     ))}
                   </div>
 
                   <div className="mt-6 flex items-center justify-between">
-                    <h3 className="font-bold text-slate-800">Wallet Ledger</h3>
-                    <span className="text-xs text-slate-500">{walletHistory.length} records</span>
+                    <h3 className="font-bold text-slate-800">
+                      Wallet Ledger
+                    </h3>
+
+                    <span className="text-xs text-slate-500">
+                      {walletHistory.length} records
+                    </span>
                   </div>
 
                   {walletHistory.length === 0 ? (
                     <div className="mt-3 rounded-xl border border-dashed p-6 text-center">
-                      <History className="mx-auto text-slate-300" size={28} />
-                      <p className="mt-2 text-sm text-slate-500">No wallet transactions found.</p>
+                      <History
+                        className="mx-auto text-slate-300"
+                        size={28}
+                      />
+
+                      <p className="mt-2 text-sm text-slate-500">
+                        No wallet transactions found.
+                      </p>
                     </div>
                   ) : (
                     <div className="mt-3 overflow-x-auto rounded-xl border">
@@ -805,20 +940,37 @@ export default function AdminUsersPage() {
                             <th className="p-3">Remark</th>
                           </tr>
                         </thead>
+
                         <tbody className="divide-y">
                           {walletHistory.map((item) => (
                             <tr key={item._id}>
-                              <td className="p-3 text-xs">{formatDate(item.createdAt)}</td>
-                              <td className={`p-3 font-semibold ${
-                                item.type === "Credit" || item.type === "Refund" || item.type === "Commission"
-                                  ? "text-green-600"
-                                  : "text-red-600"
-                              }`}>
-                                {item.type}
+                              <td className="p-3 text-xs">
+                                {formatDate(item.createdAt)}
                               </td>
-                              <td className="p-3 font-semibold">{formatMoney(item.amount)}</td>
-                              <td className="p-3">{formatMoney(item.balanceAfter)}</td>
-                              <td className="p-3 text-xs text-slate-500">{item.remark || "-"}</td>
+
+                              <td
+                                className={`p-3 font-semibold ${
+                                  ["Credit", "Refund", "Commission"].includes(
+                                    item.type
+                                  )
+                                    ? "text-green-600"
+                                    : "text-red-600"
+                                }`}
+                              >
+                                {item.type || "-"}
+                              </td>
+
+                              <td className="p-3 font-semibold">
+                                {formatMoney(item.amount)}
+                              </td>
+
+                              <td className="p-3">
+                                {formatMoney(item.balanceAfter)}
+                              </td>
+
+                              <td className="p-3 text-xs text-slate-500">
+                                {item.remark || "-"}
+                              </td>
                             </tr>
                           ))}
                         </tbody>
@@ -832,24 +984,40 @@ export default function AdminUsersPage() {
         </div>
       )}
 
-      {/* Wallet Add / Deduct Modal */}
+      {/* WALLET ADD / DEDUCT MODAL */}
       {walletModal && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4">
-          <form onSubmit={submitWalletAction} className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+          <form
+            onSubmit={submitWalletAction}
+            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
+          >
             <div className="mb-5 flex items-center justify-between">
               <div>
                 <h2 className="text-lg font-bold text-slate-800">
-                  {walletModal.type === "add" ? "Add Wallet Money" : "Deduct Wallet Money"}
+                  {walletModal.type === "add"
+                    ? "Add Wallet Money"
+                    : "Deduct Wallet Money"}
                 </h2>
-                <p className="mt-1 text-xs text-slate-500">{walletModal.user.name}</p>
+
+                <p className="mt-1 text-xs text-slate-500">
+                  {walletModal.user.name}
+                </p>
               </div>
-              <button type="button" onClick={() => setWalletModal(null)} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100">
+
+              <button
+                type="button"
+                onClick={() => setWalletModal(null)}
+                className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
+              >
                 <X size={20} />
               </button>
             </div>
 
             <div className="mb-4 rounded-xl bg-slate-50 p-4">
-              <p className="text-xs text-slate-500">Current Wallet Balance</p>
+              <p className="text-xs text-slate-500">
+                Current Wallet Balance
+              </p>
+
               <p className="mt-1 text-2xl font-bold text-slate-800">
                 {formatMoney(walletModal.user.wallet)}
               </p>
@@ -858,6 +1026,7 @@ export default function AdminUsersPage() {
             <label className="mb-2 block text-sm font-semibold text-slate-700">
               Amount (₹)
             </label>
+
             <input
               type="number"
               min="0.01"
@@ -890,6 +1059,7 @@ export default function AdminUsersPage() {
               ) : (
                 <Minus size={18} />
               )}
+
               {walletLoading
                 ? "Please wait..."
                 : walletModal.type === "add"

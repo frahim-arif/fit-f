@@ -4,33 +4,24 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
+import AdminSidebar from "../../../Components/AdminSidebar";
 
 import {
-  LayoutDashboard,
-  Users,
-  Smartphone,
-  Send,
-  Receipt,
-  Wallet,
-  ArrowLeftRight,
-  Bell,
-  Settings,
-  Menu,
-  X,
   RefreshCw,
   Search,
-  ShieldCheck,
-  LogOut,
-  ChevronRight,
   PlusCircle,
   ArrowUpRight,
   ArrowDownRight,
   AlertCircle,
   IndianRupee,
+  Users,
+  Wallet as WalletIcon,
+  ShieldCheck,
 } from "lucide-react";
 
 const API =
-  process.env.NEXT_PUBLIC_API_URL || "https://rechargeb.onrender.com/api";
+  process.env.NEXT_PUBLIC_API_URL ||
+  "https://rechargeb.onrender.com/api";
 
 const money = (value) =>
   new Intl.NumberFormat("en-IN", {
@@ -42,9 +33,20 @@ const money = (value) =>
 const getAuthConfig = () => {
   if (typeof window === "undefined") return {};
 
-  const token =
+  let token =
     localStorage.getItem("adminToken") ||
     localStorage.getItem("token");
+
+  if (!token) {
+    try {
+      const admin = JSON.parse(
+        localStorage.getItem("adminData") || "{}"
+      );
+      token = admin.token || "";
+    } catch {
+      token = "";
+    }
+  }
 
   return {
     headers: token
@@ -90,38 +92,19 @@ export default function AdminWalletPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [notice, setNotice] = useState("");
-
-  const [mobileMenu, setMobileMenu] = useState(false);
   const [adminName, setAdminName] = useState("Admin");
-
-  const navigation = [
-    { name: "Dashboard", path: "/admin/dashboard", icon: LayoutDashboard },
-    { name: "Users", path: "/admin/users", icon: Users },
-    { name: "Recharges", path: "/admin/recharges", icon: Smartphone },
-    { name: "DMT Services", path: "/admin/dmt", icon: Send },
-    { name: "BBPS Services", path: "/admin/bbps", icon: Receipt },
-    { name: "Wallet", path: "/admin/wallet", icon: Wallet },
-    { name: "Transactions", path: "/admin/transactions", icon: ArrowLeftRight },
-    { name: "Notifications", path: "/admin/notifications", icon: Bell },
-    { name: "Settings", path: "/admin/settings", icon: Settings },
-  ];
 
   useEffect(() => {
     try {
-      const admin = JSON.parse(localStorage.getItem("admin") || "{}");
+      const admin = JSON.parse(
+        localStorage.getItem("admin") || "{}"
+      );
+
       setAdminName(admin.name || admin.username || "Admin");
     } catch {
       setAdminName("Admin");
     }
   }, []);
-
-  const handleLogout = () => {
-    localStorage.removeItem("admin");
-    localStorage.removeItem("adminToken");
-    localStorage.removeItem("adminData");
-    localStorage.removeItem("token");
-    router.push("/admin/login");
-  };
 
   const fetchUsers = useCallback(async () => {
     const response = await axios.get(
@@ -136,59 +119,60 @@ export default function AdminWalletPage() {
     );
   }, []);
 
-  
-const fetchHistory = useCallback(async () => {
-  const response = await axios.get(
-    `${API}/wallet/admin/all`,
-    getAuthConfig()
-  );
+  const fetchHistory = useCallback(async () => {
+    const response = await axios.get(
+      `${API}/wallet/admin/all`,
+      getAuthConfig()
+    );
 
-  setHistory(
-    Array.isArray(response.data.transactions)
-      ? response.data.transactions
-      : []
-  );
-}, []);
+    setHistory(
+      Array.isArray(response.data.transactions)
+        ? response.data.transactions
+        : []
+    );
+  }, []);
 
+  const loadData = useCallback(
+    async (showLoader = true) => {
+      if (showLoader) setLoading(true);
 
-  const loadData = useCallback(async (showLoader = true) => {
-    if (showLoader) setLoading(true);
+      setErrorMessage("");
 
-    setErrorMessage("");
+      try {
+        const token =
+          typeof window !== "undefined"
+            ? localStorage.getItem("adminToken") ||
+              localStorage.getItem("token")
+            : null;
 
-    try {
-      const token =
-        typeof window !== "undefined"
-          ? localStorage.getItem("adminToken") ||
-            localStorage.getItem("token")
-          : null;
+        if (!token) {
+          setErrorMessage(
+            "Login token nahi mila. Pehle admin account se login karein."
+          );
+          return;
+        }
 
-      if (!token) {
-        setErrorMessage(
-          "Login token nahi mila. Pehle admin account se login karein."
+        const results = await Promise.allSettled([
+          fetchUsers(),
+          fetchHistory(),
+        ]);
+
+        const failed = results.find(
+          (result) => result.status === "rejected"
         );
-        return;
+
+        if (failed) {
+          setErrorMessage(getErrorMessage(failed.reason));
+        }
+      } catch (error) {
+        setErrorMessage(getErrorMessage(error));
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
       }
-
-      const results = await Promise.allSettled([
-        fetchUsers(),
-        fetchHistory(),
-      ]);
-
-      const failed = results.find(
-        (result) => result.status === "rejected"
-      );
-
-      if (failed) {
-        setErrorMessage(getErrorMessage(failed.reason));
-      }
-    } catch (error) {
-      setErrorMessage(getErrorMessage(error));
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, [fetchUsers, fetchHistory]);
+    },
+    [fetchUsers, fetchHistory]
+  );
 
   useEffect(() => {
     loadData();
@@ -201,6 +185,7 @@ const fetchHistory = useCallback(async () => {
 
   const addMoney = async (event) => {
     event.preventDefault();
+
     setNotice("");
     setErrorMessage("");
 
@@ -220,7 +205,9 @@ const fetchHistory = useCallback(async () => {
       !Number.isFinite(numericAmount * 100) ||
       Math.round(numericAmount * 100) !== numericAmount * 100
     ) {
-      setErrorMessage("Amount maximum 2 decimal places ka ho sakta hai.");
+      setErrorMessage(
+        "Amount maximum 2 decimal places ka ho sakta hai."
+      );
       return;
     }
 
@@ -315,129 +302,20 @@ const fetchHistory = useCallback(async () => {
     (user) => user._id === userId
   );
 
-  const SidebarContent = () => (
-    <div className="flex h-full flex-col bg-[#17243a] text-white">
-      <div className="border-b border-white/10 px-6 py-6">
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600">
-            <Smartphone size={23} />
-          </div>
-
-          <div>
-            <h2 className="text-xl font-extrabold tracking-wide">
-              RechargeFX
-            </h2>
-            <p className="text-[10px] font-semibold tracking-[2px] text-blue-300">
-              ADMIN CONTROL CENTER
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div className="px-5 pb-3 pt-7 text-[10px] font-bold uppercase tracking-[2px] text-slate-400">
-        Main Menu
-      </div>
-
-      <nav className="flex-1 space-y-1 overflow-y-auto px-3">
-        {navigation.map((item) => {
-          const Icon = item.icon;
-          const active = item.name === "Wallet";
-
-          return (
-            <button
-              key={item.name}
-              onClick={() => {
-                setMobileMenu(false);
-                router.push(item.path);
-              }}
-              className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-medium transition ${
-                active
-                  ? "bg-blue-600 text-white shadow-lg shadow-blue-900/30"
-                  : "text-slate-300 hover:bg-white/10 hover:text-white"
-              }`}
-            >
-              <Icon size={19} />
-              <span className="flex-1">{item.name}</span>
-              {active && <ChevronRight size={16} />}
-            </button>
-          );
-        })}
-      </nav>
-
-      <div className="border-t border-white/10 p-4">
-        <div className="mb-4 flex items-center gap-3 rounded-xl bg-white/5 p-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 font-bold">
-            {adminName.charAt(0).toUpperCase()}
-          </div>
-
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold">{adminName}</p>
-            <p className="text-xs text-slate-400">Administrator</p>
-          </div>
-
-          <ShieldCheck size={18} className="text-emerald-400" />
-        </div>
-
-        <button
-          onClick={handleLogout}
-          className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-red-300 transition hover:bg-red-500/10"
-        >
-          <LogOut size={18} />
-          Logout
-        </button>
-      </div>
-    </div>
-  );
-
   return (
-    <div className="min-h-screen bg-[#f5f7fb]">
-      {/* DESKTOP SIDEBAR */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[270px] lg:block">
-        <SidebarContent />
-      </aside>
+    <div className="min-h-screen bg-[#f5f7fb] lg:flex">
+      <AdminSidebar />
 
-      {/* MOBILE SIDEBAR */}
-      {mobileMenu && (
-        <div className="fixed inset-0 z-50 lg:hidden">
-          <button
-            aria-label="Close menu"
-            onClick={() => setMobileMenu(false)}
-            className="absolute inset-0 bg-black/50"
-          />
-
-          <aside className="absolute inset-y-0 left-0 w-[280px] shadow-2xl">
-            <div className="absolute right-3 top-3 z-10">
-              <button
-                onClick={() => setMobileMenu(false)}
-                className="rounded-lg bg-white/10 p-2 text-white"
-              >
-                <X size={20} />
-              </button>
-            </div>
-            <SidebarContent />
-          </aside>
-        </div>
-      )}
-
-      <div className="min-h-screen lg:ml-[270px]">
+      <div className="min-w-0 flex-1">
         {/* HEADER */}
         <header className="sticky top-0 z-30 flex h-[76px] items-center justify-between border-b border-slate-200 bg-white/95 px-4 shadow-sm backdrop-blur sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => setMobileMenu(true)}
-              className="rounded-xl border border-slate-200 p-2 text-slate-700 lg:hidden"
-            >
-              <Menu size={21} />
-            </button>
-
-            <div>
-              <p className="text-sm font-bold text-slate-800">
-                Admin Control Panel
-              </p>
-              <p className="text-xs text-slate-400">
-                Wallet Management
-              </p>
-            </div>
+          <div>
+            <p className="text-sm font-bold text-slate-800">
+              Admin Control Panel
+            </p>
+            <p className="text-xs text-slate-400">
+              Wallet Management
+            </p>
           </div>
 
           <div className="flex items-center gap-3">
@@ -445,7 +323,9 @@ const fetchHistory = useCallback(async () => {
               <p className="text-sm font-semibold text-slate-800">
                 {adminName}
               </p>
-              <p className="text-xs text-slate-400">Administrator</p>
+              <p className="text-xs text-slate-400">
+                Administrator
+              </p>
             </div>
 
             <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-100 font-bold text-blue-700">
@@ -460,7 +340,9 @@ const fetchHistory = useCallback(async () => {
             >
               <RefreshCw
                 size={18}
-                className={refreshing ? "animate-spin" : ""}
+                className={
+                  refreshing || loading ? "animate-spin" : ""
+                }
               />
             </button>
           </div>
@@ -471,7 +353,7 @@ const fetchHistory = useCallback(async () => {
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <div className="mb-2 flex items-center gap-2 text-sm font-medium text-blue-600">
-                <Wallet size={17} />
+                <WalletIcon size={17} />
                 Financial Management
               </div>
 
@@ -539,9 +421,11 @@ const fetchHistory = useCallback(async () => {
                   <Users size={22} />
                 </div>
               </div>
+
               <h2 className="mt-6 text-3xl font-black text-slate-900 sm:text-4xl">
                 {loading ? "—" : users.length}
               </h2>
+
               <p className="mt-2 text-xs text-slate-400">
                 Registered accounts
               </p>
@@ -556,9 +440,11 @@ const fetchHistory = useCallback(async () => {
                   <IndianRupee size={22} />
                 </div>
               </div>
+
               <h2 className="mt-6 break-words text-3xl font-black text-slate-900 sm:text-4xl">
                 {loading ? "—" : money(totalWallet)}
               </h2>
+
               <p className="mt-2 text-xs text-slate-400">
                 Combined balance of loaded users
               </p>
@@ -573,9 +459,11 @@ const fetchHistory = useCallback(async () => {
                   <ShieldCheck size={22} />
                 </div>
               </div>
+
               <h2 className="mt-6 text-3xl font-black text-slate-900 sm:text-4xl">
                 {loading ? "—" : history.length}
               </h2>
+
               <p className="mt-2 text-xs text-slate-400">
                 Loaded transaction records
               </p>
@@ -584,6 +472,7 @@ const fetchHistory = useCallback(async () => {
 
           {/* ADD MONEY + WALLET LEDGER */}
           <div className="mt-7 grid items-start gap-6 xl:grid-cols-3">
+            {/* ADD MONEY FORM */}
             <form
               onSubmit={addMoney}
               className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6"
@@ -616,14 +505,18 @@ const fetchHistory = useCallback(async () => {
                     id="wallet-user"
                     required
                     value={userId}
-                    onChange={(event) => setUserId(event.target.value)}
+                    onChange={(event) =>
+                      setUserId(event.target.value)
+                    }
                     disabled={loading || adding}
                     className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-800 outline-none focus:border-blue-500 focus:bg-white disabled:opacity-60"
                   >
                     <option value="">Choose a user</option>
+
                     {users.map((user) => (
                       <option key={user._id} value={user._id}>
-                        {user.name || "Unnamed"} — {user.email} —{" "}
+                        {user.name || "Unnamed"} —{" "}
+                        {user.mobile || user.email || "No contact"} —{" "}
                         {money(user.wallet)}
                       </option>
                     ))}
@@ -635,9 +528,11 @@ const fetchHistory = useCallback(async () => {
                     <p className="text-sm font-semibold text-slate-800">
                       {selectedUser.name}
                     </p>
+
                     <p className="mt-1 break-all text-xs text-slate-500">
-                      {selectedUser.email}
+                      {selectedUser.mobile || selectedUser.email || "—"}
                     </p>
+
                     <p className="mt-3 text-sm text-slate-600">
                       Current balance:{" "}
                       <span className="font-bold text-emerald-600">
@@ -664,7 +559,9 @@ const fetchHistory = useCallback(async () => {
                     inputMode="decimal"
                     placeholder="Enter amount"
                     value={amount}
-                    onChange={(event) => setAmount(event.target.value)}
+                    onChange={(event) =>
+                      setAmount(event.target.value)
+                    }
                     disabled={adding}
                     className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-800 outline-none placeholder:text-slate-400 focus:border-blue-500 focus:bg-white disabled:opacity-60"
                   />
@@ -684,7 +581,9 @@ const fetchHistory = useCallback(async () => {
                     maxLength={200}
                     placeholder="Reason for adding money"
                     value={remark}
-                    onChange={(event) => setRemark(event.target.value)}
+                    onChange={(event) =>
+                      setRemark(event.target.value)
+                    }
                     disabled={adding}
                     className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-800 outline-none placeholder:text-slate-400 focus:border-blue-500 focus:bg-white disabled:opacity-60"
                   />
@@ -719,11 +618,17 @@ const fetchHistory = useCallback(async () => {
                   </div>
 
                   <div className="flex w-full items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 lg:max-w-xs">
-                    <Search size={18} className="shrink-0 text-slate-400" />
+                    <Search
+                      size={18}
+                      className="shrink-0 text-slate-400"
+                    />
+
                     <input
                       type="search"
                       value={search}
-                      onChange={(event) => setSearch(event.target.value)}
+                      onChange={(event) =>
+                        setSearch(event.target.value)
+                      }
                       placeholder="Search user or transaction..."
                       className="min-w-0 flex-1 bg-transparent text-sm text-slate-800 outline-none placeholder:text-slate-400"
                     />
@@ -778,8 +683,9 @@ const fetchHistory = useCallback(async () => {
                             <p className="font-semibold text-slate-800">
                               {user?.name || "User"}
                             </p>
+
                             <p className="mt-1 text-xs text-slate-400">
-                              {user?.email || "—"}
+                              {user?.mobile || user?.email || "—"}
                             </p>
                           </td>
 
@@ -822,7 +728,9 @@ const fetchHistory = useCallback(async () => {
 
                           <td className="whitespace-nowrap px-4 py-4 text-xs text-slate-500">
                             {item.createdAt
-                              ? new Date(item.createdAt).toLocaleString("en-IN")
+                              ? new Date(item.createdAt).toLocaleString(
+                                  "en-IN"
+                                )
                               : "—"}
                           </td>
                         </tr>
@@ -833,13 +741,15 @@ const fetchHistory = useCallback(async () => {
 
                 {!loading && filteredHistory.length === 0 && (
                   <div className="px-4 py-12 text-center">
-                    <Wallet
+                    <WalletIcon
                       size={30}
                       className="mx-auto text-slate-300"
                     />
+
                     <p className="mt-3 font-semibold text-slate-700">
                       No wallet transactions found
                     </p>
+
                     <p className="mt-1 text-sm text-slate-400">
                       Try another search or refresh the data.
                     </p>
