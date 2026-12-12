@@ -19,7 +19,7 @@ import {
 import Sidebar from "../../Components/Sidebar";
 
 const API =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+  process.env.NEXT_PUBLIC_API_URL || "https://rechargeb.onrender.com/api";
 
 const money = (value) =>
   Number(value || 0).toLocaleString("en-IN", {

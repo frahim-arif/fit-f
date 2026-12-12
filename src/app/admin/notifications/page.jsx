@@ -19,7 +19,7 @@ import {
 
 const API =
   process.env.NEXT_PUBLIC_API_URL ||
-  "http://localhost:5000/api";
+  "https://rechargeb.onrender.com/api";
 
 export default function AdminNotificationsPage() {
   const [title, setTitle] = useState("");
