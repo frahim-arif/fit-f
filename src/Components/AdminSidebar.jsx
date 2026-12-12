@@ -134,14 +134,14 @@ export default function AdminSidebar() {
             onClick={() => setOpen(false)}
             className="flex items-center"
           >
-            <Image
+            {/* <Image
               src="/log.png"
               alt="RechargeF"
               width={165}
               height={45}
               className="h-auto object-contain"
               priority
-            />
+            /> */}
           </Link>
 
           <button
