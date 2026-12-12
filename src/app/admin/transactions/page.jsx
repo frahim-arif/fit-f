@@ -2,26 +2,15 @@
 "use client";
 
 import { useEffect, useMemo, useState, useCallback } from "react";
-import { useRouter } from "next/navigation";
 import api from "@/lib/api";
+import AdminSidebar from "../../../Components/AdminSidebar";
 
 import {
-  LayoutDashboard,
-  Users,
   Smartphone,
-  Send,
-  Receipt,
-  Wallet,
-  ArrowLeftRight,
-  Bell,
-  Settings,
-  Menu,
-  X,
   RefreshCw,
   Search,
-  ShieldCheck,
-  LogOut,
-  ChevronRight,
+  ArrowLeftRight,
+  Wallet,
   ArrowDownCircle,
   ArrowUpCircle,
   CalendarDays,
@@ -31,8 +20,6 @@ import {
 } from "lucide-react";
 
 export default function AdminTransactionsPage() {
-  const router = useRouter();
-
   const [transactions, setTransactions] = useState([]);
   const [search, setSearch] = useState("");
   const [serviceFilter, setServiceFilter] = useState("All");
@@ -40,22 +27,9 @@ export default function AdminTransactionsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-  const [mobileMenu, setMobileMenu] = useState(false);
   const [adminName, setAdminName] = useState("Admin");
 
   const pageSize = 10;
-
-  const navigation = [
-    { name: "Dashboard", path: "/admin/dashboard", icon: LayoutDashboard },
-    { name: "Users", path: "/admin/users", icon: Users },
-    { name: "Recharges", path: "/admin/recharges", icon: Smartphone },
-    { name: "DMT Services", path: "/admin/dmt", icon: Send },
-    { name: "BBPS Services", path: "/admin/bbps", icon: Receipt },
-    { name: "Wallet", path: "/admin/wallet", icon: Wallet },
-    { name: "Transactions", path: "/admin/transactions", icon: ArrowLeftRight },
-    { name: "Notifications", path: "/admin/notifications", icon: Bell },
-    { name: "Settings", path: "/admin/settings", icon: Settings },
-  ];
 
   useEffect(() => {
     try {
@@ -65,14 +39,6 @@ export default function AdminTransactionsPage() {
       setAdminName("Admin");
     }
   }, []);
-
-  const handleLogout = () => {
-    localStorage.removeItem("admin");
-    localStorage.removeItem("adminToken");
-    localStorage.removeItem("adminData");
-    localStorage.removeItem("token");
-    router.push("/admin/login");
-  };
 
   const fetchTransactions = useCallback(async () => {
     try {
@@ -90,7 +56,7 @@ export default function AdminTransactionsPage() {
       console.error("Transactions error:", err);
       setError(
         err.response?.data?.message ||
-        "Unable to load wallet transactions."
+          "Unable to load wallet transactions."
       );
     } finally {
       setLoading(false);
@@ -219,118 +185,14 @@ export default function AdminTransactionsPage() {
     },
   ];
 
-  const SidebarContent = () => (
-    <div className="flex h-full flex-col bg-[#17243a] text-white">
-      <div className="border-b border-white/10 px-6 py-6">
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600">
-            <Smartphone size={23} />
-          </div>
-          <div>
-            <h2 className="text-xl font-extrabold tracking-wide">
-              RechargeFX
-            </h2>
-            <p className="text-[10px] font-semibold tracking-[2px] text-blue-300">
-              ADMIN CONTROL CENTER
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div className="px-5 pt-7 pb-3 text-[10px] font-bold uppercase tracking-[2px] text-slate-400">
-        Main Menu
-      </div>
-
-      <nav className="flex-1 space-y-1 overflow-y-auto px-3">
-        {navigation.map((item) => {
-          const Icon = item.icon;
-          const active = item.name === "Transactions";
-
-          return (
-            <button
-              key={item.name}
-              onClick={() => {
-                setMobileMenu(false);
-                router.push(item.path);
-              }}
-              className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-medium transition ${
-                active
-                  ? "bg-blue-600 text-white shadow-lg shadow-blue-900/30"
-                  : "text-slate-300 hover:bg-white/10 hover:text-white"
-              }`}
-            >
-              <Icon size={19} />
-              <span className="flex-1">{item.name}</span>
-              {active && <ChevronRight size={16} />}
-            </button>
-          );
-        })}
-      </nav>
-
-      <div className="border-t border-white/10 p-4">
-        <div className="mb-4 flex items-center gap-3 rounded-xl bg-white/5 p-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 font-bold">
-            {adminName.charAt(0).toUpperCase()}
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold">{adminName}</p>
-            <p className="text-xs text-slate-400">Administrator</p>
-          </div>
-          <ShieldCheck size={18} className="text-emerald-400" />
-        </div>
-
-        <button
-          onClick={handleLogout}
-          className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-red-300 transition hover:bg-red-500/10"
-        >
-          <LogOut size={18} />
-          Logout
-        </button>
-      </div>
-    </div>
-  );
-
   return (
-    <div className="min-h-screen bg-[#f5f7fb]">
-      {/* DESKTOP SIDEBAR */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[270px] lg:block">
-        <SidebarContent />
-      </aside>
+    <div className="min-h-screen bg-[#f5f7fb] lg:flex">
+      <AdminSidebar />
 
-      {/* MOBILE SIDEBAR */}
-      {mobileMenu && (
-        <div className="fixed inset-0 z-50 lg:hidden">
-          <button
-            aria-label="Close menu"
-            onClick={() => setMobileMenu(false)}
-            className="absolute inset-0 bg-black/50"
-          />
-
-          <aside className="absolute inset-y-0 left-0 w-[280px] shadow-2xl">
-            <div className="absolute right-3 top-3 z-10">
-              <button
-                onClick={() => setMobileMenu(false)}
-                className="rounded-lg bg-white/10 p-2 text-white"
-              >
-                <X size={20} />
-              </button>
-            </div>
-            <SidebarContent />
-          </aside>
-        </div>
-      )}
-
-      <div className="min-h-screen lg:ml-[270px]">
+      <div className="min-w-0 flex-1">
         {/* HEADER */}
         <header className="sticky top-0 z-30 flex h-[76px] items-center justify-between border-b border-slate-200 bg-white/95 px-4 shadow-sm backdrop-blur sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
-            <button
-              onClick={() => setMobileMenu(true)}
-              className="rounded-xl border border-slate-200 p-2 text-slate-700 lg:hidden"
-            >
-              <Menu size={21} />
-            </button>
-
             <div>
               <p className="text-sm font-bold text-slate-800">
                 Admin Control Panel
@@ -413,7 +275,9 @@ export default function AdminTransactionsPage() {
                       {card.title}
                     </p>
 
-                    <div className={`rounded-xl p-3 ${card.iconBg} ${card.iconColor}`}>
+                    <div
+                      className={`rounded-xl p-3 ${card.iconBg} ${card.iconColor}`}
+                    >
                       <Icon size={21} />
                     </div>
                   </div>
@@ -517,7 +381,7 @@ export default function AdminTransactionsPage() {
               </div>
             )}
 
-            {/* LOADING */}
+            {/* LOADING / EMPTY / TABLE */}
             {loading ? (
               <div className="flex flex-col items-center justify-center py-24">
                 <RefreshCw
@@ -632,15 +496,15 @@ export default function AdminTransactionsPage() {
                     Showing{" "}
                     <span className="font-semibold text-slate-800">
                       {(currentPage - 1) * pageSize + 1}
-                    </span>
-                    {" "}to{" "}
+                    </span>{" "}
+                    to{" "}
                     <span className="font-semibold text-slate-800">
                       {Math.min(
                         currentPage * pageSize,
                         filteredTransactions.length
                       )}
-                    </span>
-                    {" "}of{" "}
+                    </span>{" "}
+                    of{" "}
                     <span className="font-semibold text-slate-800">
                       {filteredTransactions.length}
                     </span>
