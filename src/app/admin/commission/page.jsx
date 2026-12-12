@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
+import AdminSidebar from "../../../Components/AdminSidebar";
 import {
   Plus,
   RefreshCw,
@@ -283,7 +284,10 @@ export default function CommissionPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 p-4 sm:p-6 lg:p-8">
+  <div className="min-h-screen bg-slate-50 lg:flex">
+    <AdminSidebar />
+
+    <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
       <div className="mx-auto max-w-7xl space-y-6">
 
         {/* HEADER */}
