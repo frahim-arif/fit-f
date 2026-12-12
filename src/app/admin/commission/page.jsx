@@ -770,6 +770,7 @@ export default function CommissionPage() {
         </div>
 
       </div>
+    </main>
     </div>
   );
 }
