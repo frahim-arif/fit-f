@@ -81,25 +81,16 @@ export default function AdminDashboardPage() {
   const [providerBalanceUpdatedAt, setProviderBalanceUpdatedAt] =
     useState(null);
 
-const getAdminToken = () => {
-  if (typeof window === "undefined") return "";
+  const getAdminToken = () => {
+    if (typeof window === "undefined") return "";
 
-  const directToken =
-    localStorage.getItem("adminToken") ||
-    localStorage.getItem("token");
-
-  if (directToken) return directToken;
-
-  try {
-    const adminData = JSON.parse(
-      localStorage.getItem("adminData") || "{}"
+    return (
+      localStorage.getItem("adminToken") ||
+      localStorage.getItem("token") ||
+      JSON.parse(localStorage.getItem("adminData") || "{}")?.token ||
+      ""
     );
-
-    return adminData?.token || "";
-  } catch {
-    return "";
-  }
-};
+  };
 
   const fetchProviderBalance = useCallback(async (token) => {
     setProviderBalanceLoading(true);
