@@ -4,9 +4,48 @@
 import { useEffect, useState, useCallback } from "react";
 import Sidebar from "@/Components/Sidebar";
 
-const API =
+const API = (
   process.env.NEXT_PUBLIC_API_URL ||
-  "https://rechargeb.onrender.com/api";
+  "https://rechargeb.onrender.com/api"
+).replace(/\/+$/, "");
+
+const RAZORPAY_SCRIPT =
+  "https://checkout.razorpay.com/v1/checkout.js";
+
+// Load Razorpay Checkout script
+const loadRazorpayScript = () => {
+  return new Promise((resolve) => {
+    if (window.Razorpay) {
+      resolve(true);
+      return;
+    }
+
+    const existingScript = document.querySelector(
+      `script[src="${RAZORPAY_SCRIPT}"]`
+    );
+
+    if (existingScript) {
+      existingScript.addEventListener("load", () => resolve(true), {
+        once: true,
+      });
+
+      existingScript.addEventListener("error", () => resolve(false), {
+        once: true,
+      });
+
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.src = RAZORPAY_SCRIPT;
+    script.async = true;
+
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+
+    document.body.appendChild(script);
+  });
+};
 
 export default function WalletPage() {
   const [user, setUser] = useState(null);
@@ -18,12 +57,14 @@ export default function WalletPage() {
   const [amount, setAmount] = useState("");
   const [addingMoney, setAddingMoney] = useState(false);
   const [paymentError, setPaymentError] = useState("");
+  const [paymentMessage, setPaymentMessage] = useState("");
 
   const getUserId = (currentUser) =>
     currentUser?._id || currentUser?.id || null;
 
   const getToken = () => localStorage.getItem("token");
 
+  // Fetch wallet balance and history
   const fetchWalletData = useCallback(async (userId) => {
     try {
       setLoading(true);
@@ -81,6 +122,7 @@ export default function WalletPage() {
         };
 
         localStorage.setItem("user", JSON.stringify(updatedUser));
+
         return updatedUser;
       });
     } catch (err) {
@@ -91,6 +133,7 @@ export default function WalletPage() {
     }
   }, []);
 
+  // Load user details
   useEffect(() => {
     try {
       const storedUser = localStorage.getItem("user");
@@ -116,12 +159,72 @@ export default function WalletPage() {
     }
   }, [fetchWalletData]);
 
-  // PHONEPE ADD MONEY
+  // Verify payment with backend
+  const verifyPayment = async (merchantOrderId, paymentResponse) => {
+    const token = getToken();
+
+    if (!token) {
+      window.location.href = "/login";
+      return false;
+    }
+
+    const response = await fetch(
+      `${API}/payment/wallet/status/${encodeURIComponent(
+        merchantOrderId
+      )}`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          razorpay_order_id: paymentResponse.razorpay_order_id,
+          razorpay_payment_id: paymentResponse.razorpay_payment_id,
+          razorpay_signature: paymentResponse.razorpay_signature,
+        }),
+      }
+    );
+
+    const data = await response.json();
+
+    if (response.status === 401) {
+      localStorage.removeItem("user");
+      localStorage.removeItem("token");
+      window.location.href = "/login";
+      return false;
+    }
+
+    if (!response.ok || !data.success || data.status !== "Success") {
+      if (data.status === "Pending") {
+        throw new Error(
+          "Payment confirmation pending hai. Thodi der baad wallet refresh karein."
+        );
+      }
+
+      throw new Error(
+        data.message || "Payment verification failed."
+      );
+    }
+
+    setPaymentMessage("Payment successful! Wallet credited.");
+
+    const userId = getUserId(user);
+
+    if (userId) {
+      await fetchWalletData(userId);
+    }
+
+    return true;
+  };
+
+  // RAZORPAY ADD MONEY
   const handleAddMoney = async (e) => {
     e.preventDefault();
 
     try {
       setPaymentError("");
+      setPaymentMessage("");
 
       const numericAmount = Number(amount);
 
@@ -146,6 +249,16 @@ export default function WalletPage() {
 
       setAddingMoney(true);
 
+      // Load Razorpay Checkout
+      const scriptLoaded = await loadRazorpayScript();
+
+      if (!scriptLoaded || !window.Razorpay) {
+        throw new Error(
+          "Razorpay checkout load nahi hua. Internet connection check karein."
+        );
+      }
+
+      // Create order on backend
       const response = await fetch(
         `${API}/payment/wallet/create-order`,
         {
@@ -171,21 +284,103 @@ export default function WalletPage() {
 
       if (!response.ok || !data.success) {
         throw new Error(
-          data.message || "Payment initiate nahi ho paya."
+          data.message || "Payment order create nahi hua."
         );
       }
 
-      if (!data.redirectUrl) {
-        throw new Error("PhonePe checkout URL nahi mila.");
+      if (
+        !data.keyId ||
+        !data.razorpayOrderId ||
+        !data.merchantOrderId ||
+        !data.amount
+      ) {
+        throw new Error(
+          "Razorpay order details incomplete hain."
+        );
       }
 
-      // Open PhonePe checkout
-      window.location.href = data.redirectUrl;
+      // Razorpay Checkout options
+      const options = {
+        key: data.keyId,
+        amount: data.amount,
+        currency: data.currency || "INR",
+        name: "Recharge F",
+        description: "Wallet Add Money",
+        order_id: data.razorpayOrderId,
+
+        prefill: {
+          name: user?.name || "",
+          email: user?.email || "",
+          contact: user?.mobile || "",
+        },
+
+        notes: {
+          merchantOrderId: data.merchantOrderId,
+        },
+
+        theme: {
+          color: "#2563eb",
+        },
+
+        handler: async function (paymentResponse) {
+          try {
+            setPaymentError("");
+            setPaymentMessage("");
+
+            const verified = await verifyPayment(
+              data.merchantOrderId,
+              paymentResponse
+            );
+
+            if (verified) {
+              setAmount("");
+            }
+          } catch (err) {
+            console.error("Payment verification error:", err);
+
+            setPaymentError(
+              err.message ||
+                "Payment verification nahi ho paya. Wallet refresh karke status check karein."
+            );
+          } finally {
+            setAddingMoney(false);
+          }
+        },
+
+        modal: {
+          ondismiss: function () {
+            setAddingMoney(false);
+            setPaymentMessage(
+              "Payment window close kar di gayi. Agar payment kiya hai to wallet refresh karke status check karein."
+            );
+          },
+        },
+      };
+
+      const razorpay = new window.Razorpay(options);
+
+      razorpay.on("payment.failed", function (failureResponse) {
+        console.error(
+          "Razorpay payment failed:",
+          failureResponse.error
+        );
+
+        setPaymentError(
+          failureResponse.error?.description ||
+            "Payment failed. Dobara try karein."
+        );
+
+        setAddingMoney(false);
+      });
+
+      razorpay.open();
     } catch (err) {
-      console.error("PhonePe payment error:", err);
+      console.error("Razorpay payment error:", err);
+
       setPaymentError(
         err.message || "Payment start nahi ho paya."
       );
+
       setAddingMoney(false);
     }
   };
@@ -240,6 +435,7 @@ export default function WalletPage() {
               onChange={(e) => {
                 setAmount(e.target.value);
                 setPaymentError("");
+                setPaymentMessage("");
               }}
               placeholder="Enter amount"
               required
@@ -253,8 +449,8 @@ export default function WalletPage() {
               className="mt-4 w-full rounded-xl bg-white px-6 py-3 font-bold text-blue-700 hover:bg-blue-50 transition disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {addingMoney
-                ? "Connecting to PhonePe..."
-                : "Add Money via PhonePe"}
+                ? "Processing Payment..."
+                : "Add Money via Razorpay"}
             </button>
 
             {paymentError && (
@@ -263,12 +459,18 @@ export default function WalletPage() {
               </div>
             )}
 
+            {paymentMessage && (
+              <div className="mt-4 rounded-xl bg-green-500/20 border border-green-300/30 p-3 text-sm text-white">
+                {paymentMessage}
+              </div>
+            )}
+
             <p className="mt-3 text-xs text-blue-100">
               Minimum ₹1 | Maximum ₹1,00,000
             </p>
 
             <p className="mt-1 text-xs text-blue-100">
-              PhonePe UAT testing mode
+              Secure payment powered by Razorpay
             </p>
           </form>
         </div>
@@ -276,7 +478,9 @@ export default function WalletPage() {
         {/* Credit and Debit Summary */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8 max-w-4xl">
           <div className="rounded-3xl bg-white/10 p-6 border border-white/10">
-            <p className="text-gray-300 text-lg">Total Credit</p>
+            <p className="text-gray-300 text-lg">
+              Total Credit
+            </p>
 
             <h2 className="text-4xl font-bold text-green-400 mt-4">
               ₹{totalCredit.toFixed(2)}
@@ -284,7 +488,9 @@ export default function WalletPage() {
           </div>
 
           <div className="rounded-3xl bg-white/10 p-6 border border-white/10">
-            <p className="text-gray-300 text-lg">Total Debit</p>
+            <p className="text-gray-300 text-lg">
+              Total Debit
+            </p>
 
             <h2 className="text-4xl font-bold text-red-400 mt-4">
               ₹{totalDebit.toFixed(2)}
@@ -360,7 +566,9 @@ export default function WalletPage() {
 
                     <h2
                       className={`font-bold text-2xl whitespace-nowrap ${
-                        isCredit ? "text-green-400" : "text-red-400"
+                        isCredit
+                          ? "text-green-400"
+                          : "text-red-400"
                       }`}
                     >
                       {isCredit ? "+" : "-"} ₹
