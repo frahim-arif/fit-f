@@ -7,7 +7,7 @@ import { useSearchParams } from "next/navigation";
 
 const API =
   process.env.NEXT_PUBLIC_API_URL ||
-  "https://rechargeb.onrender.com/api";
+  "http://localhost:5000/api";
 
 function PaymentStatusContent() {
   const searchParams = useSearchParams();

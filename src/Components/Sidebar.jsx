@@ -113,14 +113,14 @@ export default function Sidebar() {
         {/* Top */}
         <div className="flex items-center justify-between">
           <Link href="/" className="flex items-center">
-            <Image
+            {/* <Image
               src="/log.png"
-              alt="RechargeF "
+              alt="Fitpe "
               width={170}
               height={45}
               className="object-contain"
               priority
-            />
+            /> */}
           </Link>
 
           <button

@@ -28,7 +28,7 @@ import {
 
 const API =
   process.env.NEXT_PUBLIC_API_URL ||
-  "https://rechargeb.onrender.com/api";
+  "http://localhost:5000/api";
 
 function getAdminToken() {
   if (typeof window === "undefined") return "";

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { LockKeyhole, Mail, Eye, EyeOff, ArrowLeft } from "lucide-react";
 
 const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL || "https://rechargeb.onrender.com/api";
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 
 export default function ResetPasswordPage() {
   const [email, setEmail] = useState("");

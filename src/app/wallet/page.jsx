@@ -6,7 +6,7 @@ import Sidebar from "@/Components/Sidebar";
 
 const API = (
   process.env.NEXT_PUBLIC_API_URL ||
-  "https://rechargeb.onrender.com/api"
+  "http://localhost:5000/api"
 ).replace(/\/+$/, "");
 
 const RAZORPAY_SCRIPT =

@@ -15,7 +15,7 @@ import {
 
 const API =
   process.env.NEXT_PUBLIC_API_URL ||
-  "https://rechargeb.onrender.com/api";
+  "http://localhost:5000/api";
 
 export default function AdminBbpsPage() {
   const [transactions, setTransactions] = useState([]);
