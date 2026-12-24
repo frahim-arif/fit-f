@@ -1,7 +1,13 @@
 
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+
 import { useRouter } from "next/navigation";
 import axios from "axios";
 import AdminSidebar from "../../../Components/AdminSidebar";
@@ -19,13 +25,16 @@ import {
   Search,
   BadgeDollarSign,
   CreditCard,
-  ShieldCheck,
 } from "lucide-react";
+
+/* ================= API CONFIG ================= */
 
 const API = (
   process.env.NEXT_PUBLIC_API_URL ||
   "https://fit-b.onrender.com/api"
-).replace(/\/$/, "");
+).replace(/\/+$/, "");
+
+/* ================= HELPERS ================= */
 
 const formatMoney = (value) =>
   new Intl.NumberFormat("en-IN", {
@@ -75,13 +84,17 @@ const getAdminToken = () => {
   );
 };
 
+/* ================= DASHBOARD ================= */
+
 export default function AdminDashboardPage() {
   const router = useRouter();
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
+
   const [adminName, setAdminName] = useState("Admin");
 
   const [stats, setStats] = useState({
@@ -97,10 +110,15 @@ export default function AdminDashboardPage() {
 
   const [history, setHistory] = useState([]);
 
+  /* ================= PROVIDER BALANCE ================= */
+
   const [providerBalance, setProviderBalance] = useState(null);
   const [providerBalanceLoading, setProviderBalanceLoading] =
     useState(false);
-  const [providerBalanceError, setProviderBalanceError] = useState("");
+
+  const [providerBalanceError, setProviderBalanceError] =
+    useState("");
+
   const [providerBalanceUpdatedAt, setProviderBalanceUpdatedAt] =
     useState(null);
 
@@ -123,7 +141,8 @@ export default function AdminDashboardPage() {
         setProviderBalanceUpdatedAt(new Date());
       } else {
         setProviderBalanceError(
-          res.data?.message || "Provider balance fetch nahi ho saka."
+          res.data?.message ||
+            "Provider balance fetch nahi ho saka."
         );
       }
     } catch (err) {
@@ -135,6 +154,8 @@ export default function AdminDashboardPage() {
       setProviderBalanceLoading(false);
     }
   }, []);
+
+  /* ================= DASHBOARD DATA ================= */
 
   const fetchDashboard = useCallback(
     async (showRefresh = false) => {
@@ -176,17 +197,27 @@ export default function AdminDashboardPage() {
           axios.get(`${API}/admin/recharges`, config),
         ]);
 
-        const data = statsRes.data?.stats || statsRes.data || {};
+        const data =
+          statsRes.data?.stats ||
+          statsRes.data ||
+          {};
 
         setStats({
           totalUsers: Number(data.totalUsers) || 0,
-          totalTransactions: Number(data.totalTransactions) || 0,
-          totalRechargeAmount: Number(data.totalRechargeAmount) || 0,
-          totalRechargeProfit: Number(data.totalRechargeProfit) || 0,
-          totalDmtAmount: Number(data.totalDmtAmount) || 0,
-          totalBbpsAmount: Number(data.totalBbpsAmount) || 0,
-          totalWalletBalance: Number(data.totalWalletBalance) || 0,
-          totalRevenue: Number(data.totalRevenue) || 0,
+          totalTransactions:
+            Number(data.totalTransactions) || 0,
+          totalRechargeAmount:
+            Number(data.totalRechargeAmount) || 0,
+          totalRechargeProfit:
+            Number(data.totalRechargeProfit) || 0,
+          totalDmtAmount:
+            Number(data.totalDmtAmount) || 0,
+          totalBbpsAmount:
+            Number(data.totalBbpsAmount) || 0,
+          totalWalletBalance:
+            Number(data.totalWalletBalance) || 0,
+          totalRevenue:
+            Number(data.totalRevenue) || 0,
         });
 
         const rechargeList =
@@ -194,16 +225,21 @@ export default function AdminDashboardPage() {
           historyRes.data?.data?.recharges ||
           [];
 
-        setHistory(Array.isArray(rechargeList) ? rechargeList : []);
+        setHistory(
+          Array.isArray(rechargeList)
+            ? rechargeList
+            : []
+        );
 
-        // Provider balance is fetched independently.
         fetchProviderBalance(token);
       } catch (err) {
         if (
           err.response?.status === 401 ||
           err.response?.status === 403
         ) {
-          setError("Admin session expire ho gaya. Dobara login karein.");
+          setError(
+            "Admin session expire ho gaya. Dobara login karein."
+          );
         } else {
           setError(
             err.response?.data?.message ||
@@ -222,14 +258,28 @@ export default function AdminDashboardPage() {
     fetchDashboard();
   }, [fetchDashboard]);
 
-  const handleLogout = () => {
-    localStorage.removeItem("admin");
-    localStorage.removeItem("adminToken");
-    localStorage.removeItem("adminData");
-    localStorage.removeItem("token");
+  /* ================= SEARCH ================= */
 
-    router.replace("/admin/login");
-  };
+  const filteredHistory = useMemo(() => {
+    const query = search.trim().toLowerCase();
+
+    if (!query) return history;
+
+    return history.filter((item) =>
+      [
+        item.mobile,
+        item.operator,
+        item.status,
+        item.transactionId,
+      ]
+        .filter(Boolean)
+        .some((value) =>
+          String(value).toLowerCase().includes(query)
+        )
+    );
+  }, [history, search]);
+
+  /* ================= DASHBOARD CARDS ================= */
 
   const cards = [
     {
@@ -285,25 +335,6 @@ export default function AdminDashboardPage() {
     },
   ];
 
-  const filteredHistory = useMemo(() => {
-    const query = search.trim().toLowerCase();
-
-    if (!query) return history;
-
-    return history.filter((item) =>
-      [
-        item.mobile,
-        item.operator,
-        item.status,
-        item.transactionId,
-      ]
-        .filter(Boolean)
-        .some((value) =>
-          String(value).toLowerCase().includes(query)
-        )
-    );
-  }, [history, search]);
-
   const colorClasses = {
     blue: "bg-blue-50 text-blue-600",
     purple: "bg-purple-50 text-purple-600",
@@ -314,29 +345,35 @@ export default function AdminDashboardPage() {
     indigo: "bg-indigo-50 text-indigo-600",
   };
 
+  /* ================= RENDER ================= */
+
   return (
     <div className="flex min-h-screen w-full bg-[#f5f7fb]">
 
-      {/* SINGLE ADMIN SIDEBAR */}
+      {/* ADMIN SIDEBAR */}
       <AdminSidebar />
 
-      {/* DASHBOARD CONTENT */}
+      {/* MAIN CONTENT */}
       <div className="min-w-0 flex-1">
 
         {/* HEADER */}
         <header className="sticky top-0 z-30 flex h-[76px] items-center justify-between border-b border-slate-200 bg-white px-4 shadow-sm sm:px-6 lg:px-9">
+
           <div>
             <h2 className="text-lg font-bold text-slate-800 sm:text-xl">
-              Dashboard
+              FITPE Dashboard
             </h2>
+
             <p className="text-xs text-slate-500">
               Welcome back, {adminName}
             </p>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-4">
+
             <div className="hidden items-center gap-2 rounded-xl bg-slate-50 px-3 py-2 text-xs font-medium text-slate-500 sm:flex">
               <CalendarDays size={15} />
+
               {new Date().toLocaleDateString("en-IN", {
                 day: "2-digit",
                 month: "short",
@@ -351,60 +388,78 @@ export default function AdminDashboardPage() {
             >
               <RefreshCw
                 size={17}
-                className={refreshing ? "animate-spin" : ""}
+                className={
+                  refreshing ? "animate-spin" : ""
+                }
               />
-              <span className="hidden sm:inline">Refresh</span>
+
+              <span className="hidden sm:inline">
+                Refresh
+              </span>
             </button>
 
             <div className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-100 font-bold text-blue-700">
               {adminName.charAt(0).toUpperCase()}
             </div>
+
           </div>
         </header>
 
+        {/* PAGE CONTENT */}
         <main className="w-full p-4 sm:p-6 lg:p-8">
 
           {/* PAGE HEADING */}
           <div className="mb-7 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+
             <div>
               <h1 className="text-2xl font-extrabold tracking-tight text-slate-800">
                 Overview
               </h1>
+
               <p className="mt-1 text-sm text-slate-500">
-                Monitor your RechargeF business performance.
+                Monitor your FITPE business performance.
               </p>
             </div>
 
             <div className="flex items-center gap-2 rounded-full border border-green-200 bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-700">
               <span className="h-2 w-2 rounded-full bg-green-500" />
-              Admin Panel
+              Admin Panel Active
             </div>
+
           </div>
 
-          {/* ERROR */}
+          {/* ERROR MESSAGE */}
           {error && (
             <div className="mb-6 flex flex-col gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between">
+
               <span>{error}</span>
+
               <button
                 onClick={() => fetchDashboard(true)}
                 className="font-bold underline"
               >
                 Try Again
               </button>
+
             </div>
           )}
 
           {loading ? (
             <div className="flex min-h-[350px] flex-col items-center justify-center">
+
               <div className="h-10 w-10 animate-spin rounded-full border-4 border-blue-100 border-t-blue-600" />
+
               <p className="mt-4 text-sm font-medium text-slate-500">
-                Loading dashboard...
+                Loading FITPE dashboard...
               </p>
+
             </div>
           ) : (
             <>
-              {/* STATS CARDS */}
+
+              {/* STATISTICS CARDS */}
               <div className="mb-7 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+
                 {cards.map((card) => {
                   const Icon = card.icon;
 
@@ -413,11 +468,14 @@ export default function AdminDashboardPage() {
                       key={card.title}
                       className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
                     >
+
                       <div className="flex items-start justify-between">
+
                         <div className="min-w-0">
                           <p className="text-sm font-medium text-slate-500">
                             {card.title}
                           </p>
+
                           <h3 className="mt-3 break-words text-2xl font-extrabold text-slate-800">
                             {card.value}
                           </h3>
@@ -428,64 +486,86 @@ export default function AdminDashboardPage() {
                         >
                           <Icon size={23} />
                         </div>
+
                       </div>
 
                       <p className="mt-4 text-xs text-slate-500">
                         {card.description}
                       </p>
+
                     </div>
                   );
                 })}
+
               </div>
 
               {/* PROVIDER BALANCE */}
               <div className="mb-7 overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
+
                 <div className="flex flex-col justify-between gap-4 border-b border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:px-6">
+
                   <div className="flex items-center gap-3">
+
                     <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
                       <CircleDollarSign size={23} />
                     </div>
 
                     <div>
                       <h3 className="font-bold text-slate-800">
-                        RechargeAnyday Provider Balance
+                        Provider Balance
                       </h3>
+
                       <p className="text-xs text-slate-500">
-                        Reseller API wallet balance
+                        Recharge service API wallet balance
                       </p>
                     </div>
+
                   </div>
 
                   <button
                     onClick={() => {
                       const token = getAdminToken();
-                      if (token) fetchProviderBalance(token);
+
+                      if (token) {
+                        fetchProviderBalance(token);
+                      }
                     }}
                     disabled={providerBalanceLoading}
                     className="flex items-center justify-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-60"
                   >
+
                     <RefreshCw
                       size={14}
                       className={
-                        providerBalanceLoading ? "animate-spin" : ""
+                        providerBalanceLoading
+                          ? "animate-spin"
+                          : ""
                       }
                     />
+
                     Refresh Balance
+
                   </button>
+
                 </div>
 
                 <div className="px-5 py-6 sm:px-6">
+
                   <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
                     Available Provider Balance
                   </p>
 
                   <div className="mt-2 flex flex-wrap items-center gap-3">
+
                     <h3 className="text-3xl font-extrabold text-slate-800">
-                      {providerBalanceLoading && providerBalance === null
+
+                      {providerBalanceLoading &&
+                      providerBalance === null
                         ? "Loading..."
                         : providerBalance !== null
                         ? formatMoney(providerBalance)
                         : "—"}
+
                     </h3>
 
                     {providerBalance !== null && (
@@ -493,6 +573,7 @@ export default function AdminDashboardPage() {
                         Balance received
                       </span>
                     )}
+
                   </div>
 
                   {providerBalanceError && (
@@ -503,140 +584,204 @@ export default function AdminDashboardPage() {
 
                   {providerBalanceUpdatedAt && (
                     <p className="mt-3 text-xs text-slate-400">
-                      Last updated: {formatDate(providerBalanceUpdatedAt)}
+                      Last updated:{" "}
+                      {formatDate(providerBalanceUpdatedAt)}
                     </p>
                   )}
+
                 </div>
+
               </div>
 
               {/* RECENT RECHARGES */}
               <div className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
+
                 <div className="flex flex-col justify-between gap-4 border-b border-slate-100 px-5 py-5 sm:flex-row sm:items-center sm:px-6">
+
                   <div>
                     <h3 className="text-lg font-bold text-slate-800">
                       Recent Recharges
                     </h3>
+
                     <p className="mt-1 text-xs text-slate-500">
                       Latest recharge activity
                     </p>
                   </div>
 
                   <div className="flex flex-col gap-2 sm:flex-row">
+
                     <div className="relative">
+
                       <Search
                         size={16}
                         className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
                       />
+
                       <input
                         type="text"
                         value={search}
-                        onChange={(e) => setSearch(e.target.value)}
+                        onChange={(e) =>
+                          setSearch(e.target.value)
+                        }
                         placeholder="Search recharge..."
                         className="w-full rounded-xl border border-slate-200 py-2.5 pl-9 pr-3 text-sm outline-none transition focus:border-blue-400 sm:w-56"
                       />
+
                     </div>
 
                     <button
-                      onClick={() => router.push("/admin/recharges")}
+                      onClick={() =>
+                        router.push("/admin/recharges")
+                      }
                       className="flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
                     >
                       View All
                       <ArrowUpRight size={16} />
                     </button>
+
                   </div>
+
                 </div>
 
                 <div className="overflow-x-auto">
+
                   <table className="w-full min-w-[700px] text-left">
+
                     <thead className="bg-slate-50">
+
                       <tr className="text-xs uppercase tracking-wider text-slate-500">
-                        <th className="px-6 py-4 font-semibold">Mobile</th>
-                        <th className="px-6 py-4 font-semibold">Operator</th>
-                        <th className="px-6 py-4 font-semibold">Amount</th>
-                        <th className="px-6 py-4 font-semibold">Date</th>
-                        <th className="px-6 py-4 font-semibold">Status</th>
+
+                        <th className="px-6 py-4 font-semibold">
+                          Mobile
+                        </th>
+
+                        <th className="px-6 py-4 font-semibold">
+                          Operator
+                        </th>
+
+                        <th className="px-6 py-4 font-semibold">
+                          Amount
+                        </th>
+
+                        <th className="px-6 py-4 font-semibold">
+                          Date
+                        </th>
+
+                        <th className="px-6 py-4 font-semibold">
+                          Status
+                        </th>
+
                       </tr>
+
                     </thead>
 
                     <tbody className="divide-y divide-slate-100">
-                      {filteredHistory.slice(0, 10).map((item, index) => {
-                        const status = String(
-                          item.status || "Pending"
-                        ).toLowerCase();
 
-                        const statusClass =
-                          status === "success" ||
-                          status === "successful"
-                            ? "bg-green-50 text-green-700"
-                            : status === "failed"
-                            ? "bg-red-50 text-red-700"
-                            : "bg-yellow-50 text-yellow-700";
+                      {filteredHistory
+                        .slice(0, 10)
+                        .map((item, index) => {
 
-                        return (
-                          <tr
-                            key={item._id || item.transactionId || index}
-                            className="text-sm transition hover:bg-slate-50"
-                          >
-                            <td className="px-6 py-4 font-semibold text-slate-800">
-                              {item.mobile || "-"}
-                            </td>
+                          const status = String(
+                            item.status || "Pending"
+                          ).toLowerCase();
 
-                            <td className="px-6 py-4 text-slate-600">
-                              {item.operator || "-"}
-                            </td>
+                          const statusClass =
+                            status === "success" ||
+                            status === "successful"
+                              ? "bg-green-50 text-green-700"
+                              : status === "failed"
+                              ? "bg-red-50 text-red-700"
+                              : "bg-yellow-50 text-yellow-700";
 
-                            <td className="px-6 py-4 font-bold text-slate-800">
-                              {formatMoney(item.amount)}
-                            </td>
+                          return (
+                            <tr
+                              key={
+                                item._id ||
+                                item.transactionId ||
+                                index
+                              }
+                              className="text-sm transition hover:bg-slate-50"
+                            >
 
-                            <td className="px-6 py-4 text-xs text-slate-500">
-                              {formatDate(item.createdAt)}
-                            </td>
+                              <td className="px-6 py-4 font-semibold text-slate-800">
+                                {item.mobile || "-"}
+                              </td>
 
-                            <td className="px-6 py-4">
-                              <span
-                                className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold capitalize ${statusClass}`}
-                              >
-                                {item.status || "Pending"}
-                              </span>
-                            </td>
-                          </tr>
-                        );
-                      })}
+                              <td className="px-6 py-4 text-slate-600">
+                                {item.operator || "-"}
+                              </td>
+
+                              <td className="px-6 py-4 font-bold text-slate-800">
+                                {formatMoney(item.amount)}
+                              </td>
+
+                              <td className="px-6 py-4 text-xs text-slate-500">
+                                {formatDate(item.createdAt)}
+                              </td>
+
+                              <td className="px-6 py-4">
+
+                                <span
+                                  className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold capitalize ${statusClass}`}
+                                >
+                                  {item.status || "Pending"}
+                                </span>
+
+                              </td>
+
+                            </tr>
+                          );
+                        })}
 
                       {filteredHistory.length === 0 && (
                         <tr>
-                          <td colSpan="5" className="px-6 py-12 text-center">
+                          <td
+                            colSpan="5"
+                            className="px-6 py-12 text-center"
+                          >
+
                             <div className="flex flex-col items-center">
+
                               <Smartphone
                                 size={30}
                                 className="text-slate-300"
                               />
+
                               <p className="mt-3 text-sm font-semibold text-slate-600">
                                 No recharge records found
                               </p>
+
                               <p className="mt-1 text-xs text-slate-400">
                                 Recharge activity will appear here.
                               </p>
+
                             </div>
+
                           </td>
                         </tr>
                       )}
+
                     </tbody>
+
                   </table>
+
                 </div>
 
                 <div className="border-t border-slate-100 px-5 py-3 text-xs text-slate-400 sm:px-6">
                   Showing {Math.min(filteredHistory.length, 10)} of{" "}
                   {filteredHistory.length} matching records
                 </div>
+
               </div>
+
             </>
           )}
 
+          {/* FOOTER */}
           <footer className="mt-8 pb-3 text-center text-xs text-slate-400">
-            RechargeF Admin Control Center
+            © {new Date().getFullYear()} FITPE Admin Control Center. All rights reserved.
           </footer>
+
         </main>
       </div>
     </div>
