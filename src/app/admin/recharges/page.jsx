@@ -20,7 +20,7 @@ import {
 
 const API = (
   process.env.NEXT_PUBLIC_API_URL ||
-  "https://rechargeb.onrender.com/api"
+  "https://fit-b.onrender.com/api"
 ).replace(/\/$/, "");
 
 function getAdminToken() {

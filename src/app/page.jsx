@@ -11,7 +11,7 @@ import {
   RefreshCw, ChevronRight, History, House, UserRound,
 } from "lucide-react";
 
-const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+const API = process.env.NEXT_PUBLIC_API_URL || "https://fit-b.onrender.com/api";
 
 /* Fitpe colours (logo se): navy #0A1270, blue #0B45F5, orange #FF7A00, red #FF3D0A */
 const ORANGE = "bg-gradient-to-br from-[#FF9A0A] to-[#FF3D0A]";

@@ -5,7 +5,7 @@ import axios from "axios";
 import Sidebar from "@/Components/Sidebar";
 import { User, Mail, Phone, Save } from "lucide-react";
 
-const API = "https://rechargeb.onrender.com/api";
+const API = "https://fit-b.onrender.com/api";
 
 export default function ProfilePage() {
   const [user, setUser] = useState(null);

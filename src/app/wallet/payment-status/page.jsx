@@ -7,7 +7,7 @@ import { useSearchParams } from "next/navigation";
 
 const API =
   process.env.NEXT_PUBLIC_API_URL ||
-  "http://localhost:5000/api";
+  "https://fit-b.onrender.com/api";
 
 function PaymentStatusContent() {
   const searchParams = useSearchParams();

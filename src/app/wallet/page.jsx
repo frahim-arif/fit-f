@@ -6,7 +6,7 @@ import Sidebar from "@/Components/Sidebar";
 
 const API = (
   process.env.NEXT_PUBLIC_API_URL ||
-  "http://localhost:5000/api"
+  "https://fit-b.onrender.com/api"
 ).replace(/\/+$/, "");
 
 const RAZORPAY_SCRIPT =

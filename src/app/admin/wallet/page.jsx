@@ -21,7 +21,7 @@ import {
 
 const API =
   process.env.NEXT_PUBLIC_API_URL ||
-  "http://localhost:5000/api";
+  "https://fit-b.onrender.com/api";
 
 const money = (value) =>
   new Intl.NumberFormat("en-IN", {
