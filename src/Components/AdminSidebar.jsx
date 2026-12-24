@@ -2,7 +2,6 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -29,11 +28,13 @@ export default function AdminSidebar() {
   const [open, setOpen] = useState(false);
 
   const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
     localStorage.removeItem("admin");
     localStorage.removeItem("adminToken");
     localStorage.removeItem("adminData");
 
-    router.push("/admin/login");
+    router.replace("/admin/login");
   };
 
   const menuItems = [
@@ -127,21 +128,25 @@ export default function AdminSidebar() {
           ${open ? "translate-x-0" : "-translate-x-full"}
         `}
       >
-        {/* BRAND HEADER */}
+        {/* FITPE BRAND */}
         <div className="flex items-center justify-between">
           <Link
             href="/admin/dashboard"
             onClick={() => setOpen(false)}
-            className="flex items-center"
+            className="flex items-center gap-3"
           >
-            {/* <Image
-              src="/log.png"
-              alt="RechargeF"
-              width={165}
-              height={45}
-              className="h-auto object-contain"
-              priority
-            /> */}
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600 text-2xl font-extrabold text-white shadow-lg">
+              F
+            </div>
+
+            <div>
+              <h1 className="text-2xl font-extrabold tracking-wide text-white">
+                FITPE
+              </h1>
+              <p className="text-[10px] tracking-widest text-blue-300">
+                RECHARGE PLATFORM
+              </p>
+            </div>
           </Link>
 
           <button
@@ -165,7 +170,7 @@ export default function AdminSidebar() {
                 ADMIN CONTROL CENTER
               </p>
               <h2 className="mt-1 text-lg font-bold text-white">
-                Frahim
+                FITPE
               </h2>
               <p className="text-xs text-gray-400">
                 Administrator
@@ -240,7 +245,7 @@ export default function AdminSidebar() {
           </button>
 
           <p className="mt-4 text-center text-[11px] text-gray-600">
-            RechargeF Admin Panel
+            FITPE Admin Panel
           </p>
         </div>
       </aside>
