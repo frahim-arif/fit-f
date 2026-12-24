@@ -14,7 +14,6 @@ export default function AdminLoginPage() {
 
   const handleLogin = async (e) => {
     e.preventDefault();
-
     setError("");
 
     if (!email.trim() || !password) {
@@ -25,11 +24,12 @@ export default function AdminLoginPage() {
     try {
       setLoading(true);
 
-     const API_URL =
-  process.env.NEXT_PUBLIC_API_URL ||
-  "hhttps://fit-b.onrender.com/api";
+      const API_URL = (
+        process.env.NEXT_PUBLIC_API_URL ||
+        "https://fit-b.onrender.com/api"
+      ).replace(/\/+$/, "");
 
-const response = await fetch(`${API_URL}/admin/login`, {
+      const response = await fetch(`${API_URL}/admin/login`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -50,23 +50,20 @@ const response = await fetch(`${API_URL}/admin/login`, {
         throw new Error("Invalid server response");
       }
 
-      // Save admin details and authentication token
-      localStorage.setItem(
-        "admin",
-        JSON.stringify({
-          ...data.admin,
-          token: data.token,
-        })
-      );
-
+      localStorage.setItem("token", data.token);
       localStorage.setItem("adminToken", data.token);
+      localStorage.setItem("admin", JSON.stringify({
+        ...data.admin,
+        token: data.token,
+      }));
       localStorage.setItem("adminData", JSON.stringify(data.admin));
 
-      router.push("/admin/dashboard");
+      router.replace("/admin/dashboard");
+
     } catch (err) {
       setError(
         err.message === "Failed to fetch"
-          ? "Backend server se connection nahi ho raha."
+          ? "Backend connection failed. Check API URL or CORS."
           : err.message
       );
     } finally {
@@ -77,9 +74,8 @@ const response = await fetch(`${API_URL}/admin/login`, {
   return (
     <main className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-gray-900 to-slate-800 px-4">
       <div className="glass w-full max-w-md rounded-3xl p-8 border border-white/10 shadow-2xl">
-
         <h1 className="text-4xl font-bold text-center text-white">
-          Admin Login
+          FITPE Admin Login
         </h1>
 
         <p className="text-gray-300 text-center mt-3">
@@ -87,12 +83,8 @@ const response = await fetch(`${API_URL}/admin/login`, {
         </p>
 
         <form onSubmit={handleLogin} className="space-y-5 mt-8">
-
           <div>
-            <label className="block text-white mb-2">
-              Email
-            </label>
-
+            <label className="block text-white mb-2">Email</label>
             <input
               type="email"
               value={email}
@@ -105,10 +97,7 @@ const response = await fetch(`${API_URL}/admin/login`, {
           </div>
 
           <div>
-            <label className="block text-white mb-2">
-              Password
-            </label>
-
+            <label className="block text-white mb-2">Password</label>
             <input
               type="password"
               value={password}
@@ -133,7 +122,6 @@ const response = await fetch(`${API_URL}/admin/login`, {
           >
             {loading ? "Please wait..." : "Login"}
           </button>
-
         </form>
       </div>
     </main>
